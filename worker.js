@@ -1,4 +1,4 @@
-// Deep Cut answer collector: runs free on Cloudflare Workers.
+// Infinitian answer collector: runs free on Cloudflare Workers.
 // Misses pile up during the day; the AI check runs once daily at 9:45 AM New York time, via OpenRouter.
 // Every answer is judged by PASSES separate requests (the free router picks a random free model each time) and only goes live if all agree.
 // POST /miss        <- the game reports an answer it didn't recognise
@@ -88,7 +88,7 @@ async function miss(req, env, cors) {
 async function ask(env, items) {
   const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
     method: 'POST',
-    headers: { authorization: 'Bearer ' + env.OPENROUTER_API_KEY, 'content-type': 'application/json', 'x-title': 'Deep Cut' },
+    headers: { authorization: 'Bearer ' + env.OPENROUTER_API_KEY, 'content-type': 'application/json', 'x-title': 'Infinitian' },
     body: JSON.stringify({ model: env.MODEL || 'openrouter/free', max_tokens: 4000, temperature: 0,
       messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: JSON.stringify(items) }] }),
   });

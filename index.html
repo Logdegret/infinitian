@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Deep Cut — rarest answer wins</title>
+<title>Infinitian — rarest answer wins</title>
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{--ink:#06171c;--panel:#0b2a30ee;--line:#4fd6b8;--gold:#ffc857;--text:#eafff8}
@@ -40,7 +40,7 @@ ul{list-style:none;padding:0;margin:8px 0}li{display:flex;justify-content:space-
 .badge{display:inline-block;background:var(--c);color:#06171c;font-weight:700;font-size:1.4rem;padding:3px 16px;margin:4px}
 li{border-left:8px solid var(--c);padding-left:8px}li b{color:var(--c)}
 #app.metered{padding-left:60px}
-#gauge{position:fixed;z-index:2;left:8px;top:22px;bottom:22px;width:46px;pointer-events:none}
+#gauge{position:fixed;z-index:2;left:8px;top:56px;bottom:22px;width:46px;pointer-events:none}
 #gauge[hidden]{display:none}
 #gauge .tube{position:absolute;left:0;top:0;bottom:0;width:16px;background:var(--ink);border:2px solid var(--line)}
 #gauge i{position:absolute;left:0;right:0;height:0;transition:height .8s steps(14),top .8s steps(14)}
@@ -68,7 +68,18 @@ button.alt2{background:transparent;color:var(--gold);border-color:var(--gold);bo
 .hud .chip.on{border-color:var(--gold);box-shadow:0 0 14px var(--gold)}.hud .chip.off{opacity:.45}.gone{opacity:.25}.ev{margin-top:6px;color:#9fcfc4}.ev b{color:var(--gold)}
 .stats ul{margin:6px 0 12px}.bars{display:flex;align-items:flex-end;gap:4px;height:70px;margin:6px 0 12px;border-bottom:3px solid var(--line)}.bars i{flex:1;min-height:4px}
 .hb{display:flex;align-items:center;gap:8px;margin:3px 0}.hb span{width:6.5em;font-size:.8rem;color:var(--c)}.hb div{flex:1;height:10px;background:#0006}.hb div i{display:block;height:100%;background:var(--c)}.hb b{width:2.5em;text-align:right}
-</style></head><body><canvas id="sea" aria-hidden="true"></canvas><aside id="gauge" aria-hidden="true" hidden></aside><main id="app"></main><button id="mute" type="button"></button><div id="fx" aria-hidden="true"></div>
+/* side menu */
+#burger{position:fixed;z-index:20;top:8px;left:8px;width:42px;height:38px;padding:0;background:var(--panel);border:2px solid var(--line);color:var(--text);font-size:1.4rem;line-height:1;cursor:pointer;box-shadow:none}
+#burger:active{transform:none}
+#scrim{position:fixed;inset:0;z-index:21;background:#0009;opacity:0;pointer-events:none;transition:opacity .2s}
+#side{position:fixed;z-index:22;top:0;left:0;bottom:0;width:min(270px,80vw);background:#0b2a30;border-right:3px solid var(--line);box-shadow:6px 0 0 #0008;transform:translateX(-110%);transition:transform .25s steps(5);padding:14px;display:flex;flex-direction:column;gap:8px;text-align:left}
+body.menu #side{transform:none}body.menu #scrim{opacity:1;pointer-events:auto}
+#side h3{margin:4px 0 10px;color:var(--gold);font-size:1.3rem}
+#side a{display:block;color:var(--text);text-decoration:none;padding:10px 12px;border:2px solid #2c5960;font-size:1.1rem}
+#side a:hover,#side a:focus{border-color:var(--gold);outline:none}
+#side a[aria-current]{border-color:var(--line);background:#4fd6b822}
+#side #close{align-self:flex-end;background:none;border:0;box-shadow:none;color:#9fcfc4;font-size:1.4rem;padding:0 4px}
+</style></head><body><button id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="side">&#9776;</button><div id="scrim"></div><nav id="side" aria-label="Games"><button type="button" id="close" aria-label="Close menu">&times;</button><h3>GAMES</h3><a href="index.html" aria-current="page">Infinitian</a><a href="wordle.html">Infinite Wordle</a></nav><canvas id="sea" aria-hidden="true"></canvas><aside id="gauge" aria-hidden="true" hidden></aside><main id="app"></main><button id="mute" type="button"></button><div id="fx" aria-hidden="true"></div>
 <script>
 const API='https://deepcut-answers.logankao99.workers.dev', /* <- paste your Worker URL here, e.g. https://deepcut-answers.yourname.workers.dev (empty = feature off) */
   EXTRA={};
@@ -139,28 +150,29 @@ const SFX={
   tick:()=>tone(950,.04,{vol:.05}),
   // rarer answers play a longer, higher run of notes
   score:p=>{if(!p)return tone(300,.5,{type:'triangle',to:80,vol:.14});
-    const n=5-TIERS.indexOf(tier(p))+1;[392,494,587,784,988,1175].slice(0,n).forEach((f,i)=>tone(f,.18,{at:i*.08}));bubbleSfx(Math.round(p/12))},
+    const n=TIERS.length-1-TIERS.indexOf(tier(p));[392,494,587,784,988,1175,1397,1568].slice(0,n).forEach((f,i)=>tone(f,.18,{at:i*.08}));bubbleSfx(Math.round(p/12))},
   end:best=>(best?[523,659,784,1047,784,1047,1319]:[523,440,349,262]).forEach((f,i)=>tone(f,.22,{at:i*.13,type:'triangle',vol:.14}))
 };
-// ---- big moments for rare answers (70+ epic, 90+ abyssal) ----
+// ---- big moments for rare answers (66+ epic, 88+ mythic and up, 100 infinite) ----
 let fxTimer,whale=0;
 function clearFx(){clearTimeout(fxTimer);$('fx').innerHTML='';app.classList.remove('quake');sparks=[];whale=0}
 function dramatic(p){
-  if(p<70||still)return;
-  const top=p>=90,[,name,color]=tier(p),fx=$('fx');
+  if(p<66||still)return;
+  const top=p>=88,[,name,color]=tier(p),fx=$('fx');
   fx.style.setProperty('--c',color);
   fx.innerHTML=`<div class="flash"></div>${top?'<div class="rays"></div>':''}${[0,1,2].slice(0,top?3:2).map(i=>`<div class="ring" style="animation-delay:${i*.18}s"></div>`).join('')}<div class="word">${name}!</div>`;
   app.classList.remove('quake');void app.offsetWidth;app.classList.add('quake');
   burst(top?260:110,color);
-  if(top){whale=performance.now();tone(55,1.4,{type:'sawtooth',to:35,vol:.16});setTimeout(()=>burst(140,'#fff'),450)}
+  if(top){whale=performance.now();tone(55,1.4,{type:'sawtooth',to:35,vol:.16});setTimeout(()=>burst(140,'#fff'),450);if(p>=100)setTimeout(()=>burst(300,'#ffc857'),900)}
   fxTimer=setTimeout(()=>{fx.innerHTML='';app.classList.remove('quake')},2600);
 }
 const mute=$('mute'),muteLabel=()=>{mute.textContent=muted?'SOUND OFF':'SOUND ON';mute.setAttribute('aria-pressed',String(!muted))};
 mute.onclick=()=>{muted=!muted;store.set('dc-muted',muted);muteLabel();if(muted)ac?.suspend();else SFX.click();$('a')?.focus()};
 muteLabel();
-const TIERS=[[90,'ABYSSAL','#ffc857'],[70,'EPIC','#c58bff'],[50,'RARE','#4db8ff'],[30,'UNCOMMON','#7ee081'],[1,'COMMON','#c9d4d2'],[0,'MISS','#ff6b5e']];
+const TIERS=[[100,'INFINITE','#ffffff'],[95,'ABYSSAL','#ffc857'],[88,'MYTHIC','#ff5e7a'],[78,'LEGENDARY','#ff9f43'],[66,'EPIC','#c58bff'],[50,'RARE','#4db8ff'],[30,'UNCOMMON','#7ee081'],[1,'COMMON','#c9d4d2'],[0,'MISS','#ff6b5e']];
+const OLD_TIERS=['ABYSSAL','EPIC','RARE','UNCOMMON','COMMON','MISS'];
 const tier=p=>TIERS.find(t=>p>=t[0]);
-const legend=p=>`<div class="legend">${TIERS.slice(0,5).reverse().map(t=>`<span style="--c:${t[2]}" class="${p!==undefined&&tier(p)===t?'on':''}">${t[1]}</span>`).join('')}</div>`;
+const legend=p=>`<div class="legend">${TIERS.slice(0,-1).reverse().map(t=>`<span style="--c:${t[2]}" class="${p!==undefined&&tier(p)===t?'on':''}">${t[1]}</span>`).join('')}</div>`;
 // depth meter: one coloured block per answer, plus a marker for your best run
 const gauge=$('gauge'),MAX=ROUNDS*100;
 gauge.innerHTML=`<div class="tube">${'<i></i>'.repeat(ROUNDS)}<u></u><b></b></div>`+[...Array(ROUNDS+1)].map((_,i)=>`<span style="top:${i/ROUNDS*100}%">${i*100}</span>`).join('');
@@ -178,7 +190,7 @@ const hud=()=>`<div class="hud"><div class="chip">DEPTH<b>${total} m</b></div>
 function home(){
   go2(0);meter(false);isDaily=false;
   const dd=(d=>d&&d.key===dailyKey()?d:null)(store.get('dc-daily',null));
-  app.innerHTML=`<div class="space"></div><h1>DEEP<span>CUT</span></h1>
+  app.innerHTML=`<div class="space"></div><h1>INFINI<span>TIAN</span></h1>
   <div class="panel home"><p>${ROUNDS} random questions per run. The rarer your answer, the deeper you sink.</p>${legend()}
   <button id="go">START RUN</button>
   <div class="row modes"><button id="stats" class="alt2">STATS</button><button id="daily" class="alt2">${dd?'DAILY: '+dd.total+' m':'DAILY DIVE'}</button>${API&&'WebSocket' in window?'<button id="duel" class="alt2">DUEL</button>':''}</div>
@@ -188,8 +200,10 @@ function home(){
   if($('duel'))$('duel').onclick=duelMenu;
   $('stats').onclick=statsScreen;
 }
-const ST0={runs:[],tiers:[0,0,0,0,0,0],none:0,rarest:null,duel:{w:0,l:0},dailies:[]};
-const stats=()=>Object.assign(structuredClone(ST0),store.get('dc-stats',{}));
+const ST0={runs:[],tiers:TIERS.map(()=>0),none:0,rarest:null,duel:{w:0,l:0},dailies:[]};
+const stats=()=>{const x=Object.assign(structuredClone(ST0),store.get('dc-stats',{}));
+  if(x.tiers.length!==TIERS.length){const t=TIERS.map(()=>0);x.tiers.forEach((c,i)=>{const j=TIERS.findIndex(T=>T[1]===OLD_TIERS[i]);if(j>=0)t[j]+=c});x.tiers=t}
+  return x};
 const bump=f=>{const x=stats();f(x);store.set('dc-stats',x)};
 let diving=false,isDaily=false;
 const dailyKey=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York'}).format(new Date());
@@ -250,7 +264,7 @@ function results(saved){
     else{record=total>old;store.set('dc-best',Math.max(total,old));store.set('dc-games',store.get('dc-games',0)+1)}
   }
   const label=isDaily?'DAILY DIVE · '+dailyKey():record?'NEW BEST RUN!':'RUN OVER · BEST '+old+' m';
-  const share=`Deep Cut ${isDaily?'Daily '+dailyKey():'run'}: ${total} m\n`+log.map(l=>['🟨','🟪','🟦','🟩','⬜','⬛'][TIERS.indexOf(tier(l.pts))]).join('')+'\n'+location.href.split('?')[0];
+  const share=`Infinitian ${isDaily?'Daily '+dailyKey():'run'}: ${total} m\n`+log.map(l=>['🌟','🟨','🟥','🟧','🟪','🟦','🟩','⬜','⬛'][TIERS.indexOf(tier(l.pts))]).join('')+'\n'+location.href.split('?')[0];
   app.innerHTML=`<div class="panel"><small>${label}</small><div class="big">${total} m</div>
   <ul>${log.map(l=>`<li style="--c:${tier(l.pts)[2]}"><div><small>${l.cat} · ${tier(l.pts)[1]}</small>${esc(l.name)}</div><b>${l.pts} m</b></li>`).join('')}</ul>
   <button id="again">${isDaily?'HOME':'NEW RUN'}</button> <button class="alt" id="sh">copy result</button></div>`;
@@ -272,7 +286,7 @@ function statsScreen(){
   <small>LAST ${last.length||''} RUNS (gold = daily)</small>
   <div class="bars">${last.length?last.map(r=>`<i style="height:${Math.max(4,r.t/lm*100)}%;background:${r.d?'#ffc857':'#4fd6b8'}" title="${r.t} m"></i>`).join(''):'<small>No runs yet.</small>'}</div>
   <small>ANSWER RARITY (${tot} answers, ${x.none} missed)</small>
-  ${TIERS.slice(0,5).map((t,i)=>`<div class="hb" style="--c:${t[2]}"><span>${t[1]}</span><div><i style="width:${x.tiers[i]/mx*100}%"></i></div><b>${x.tiers[i]}</b></div>`).join('')}
+  ${TIERS.slice(0,-1).map((t,i)=>`<div class="hb" style="--c:${t[2]}"><span>${t[1]}</span><div><i style="width:${x.tiers[i]/mx*100}%"></i></div><b>${x.tiers[i]}</b></div>`).join('')}
   <small>RAREST FIND</small><p>${x.rarest?`<b style="color:${tier(x.rarest.pts)[2]}">${esc(x.rarest.name)}</b> <small>${esc(x.rarest.cat)} · ${x.rarest.pts} m</small>`:'Nothing yet. Go dive!'}</p>
   <button id="bk">BACK</button></div>`;
   $('bk').onclick=home;
@@ -428,4 +442,8 @@ if(API){
   fetch(API+'/answers.json').then(r=>r.ok?r.json():null).then(j=>{if(j){applyExtra(j);store.set('dc-extra',j)}}).catch(()=>{});
 }
 home();if(API&&new URLSearchParams(location.search).get('room')&&'WebSocket' in window)duelMenu();requestAnimationFrame(draw);
+</script><script>
+{const B=document.body,bg=document.getElementById('burger'),set=o=>{B.classList.toggle('menu',o);bg.setAttribute('aria-expanded',o)};
+bg.onclick=()=>set(true);document.getElementById('scrim').onclick=document.getElementById('close').onclick=()=>set(false);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&B.classList.contains('menu'))set(false)})}
 </script></body></html>
