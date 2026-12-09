@@ -1,0 +1,25 @@
+name = "deepcut-answers"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+[[kv_namespaces]]
+binding = "KV"
+id = "55aa4604819341278a76b7e4569f7d23"
+
+[vars]
+ALLOWED_ORIGIN = "https://logdegret.github.io"
+# "openrouter/free" = OpenRouter picks a random free model each call. Or set one, e.g. "some-model:free".
+MODEL = "openrouter/free"
+
+# Runs at 13:45 and 14:45 UTC; the code only acts on whichever is 9:45 AM in New York (handles daylight saving).
+[triggers]
+crons = ["45 13,14 * * *"]
+
+# Duel rooms (free plan needs SQLite-backed Durable Objects)
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "DuelRoom"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["DuelRoom"]
