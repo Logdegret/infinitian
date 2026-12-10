@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Geo Dive — Infinitian</title>
+<meta name="description" content="The octopus surfaces somewhere in the world. Read its clues, drop a pin on the map, and dive deeper the closer you get.">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#06171c;--panel:#0b2a30ee;--line:#4fd6b8;--gold:#ffc857;--text:#eafff8}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--ink);color:var(--text);font-family:'Pixelify Sans',ui-monospace,monospace}
+body{background:radial-gradient(ellipse at top,#0d3b42 0%,var(--ink) 70%) fixed}
+#app{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;padding:56px 10px 16px;gap:10px;text-align:center}
+h1{margin:0;font-size:clamp(1.8rem,7vw,2.6rem);line-height:1;text-shadow:4px 4px 0 #0009}h1 span{color:var(--gold)}
+.panel{background:var(--panel);border:3px solid var(--line);box-shadow:6px 6px 0 #0008;padding:12px 16px;width:100%;max-width:900px;animation:drop .35s steps(6) both}
+@keyframes drop{from{opacity:0;transform:translateY(-20px)}}
+.hud{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.chip{background:var(--panel);border:3px solid var(--line);padding:3px 10px;min-width:84px;font-size:.8rem}
+.chip b{display:block;font-size:1.3rem;color:var(--gold)}
+button{font:inherit;font-weight:700;font-size:1.1rem;border-radius:0;border:3px solid var(--gold);background:var(--gold);color:#2a1a00;padding:10px 18px;cursor:pointer;box-shadow:0 5px 0 #8a6414}
+button:active{transform:translateY(4px);box-shadow:0 1px 0 #8a6414}
+button:disabled{opacity:.45;cursor:default;transform:none;box-shadow:0 5px 0 #8a6414}
+button.alt{background:transparent;color:var(--gold);box-shadow:0 5px 0 #8a641455}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+/* clues */
+.clues{list-style:none;margin:0;padding:0;text-align:left}
+.clues li{padding:6px 0 6px 26px;position:relative;border-bottom:2px dashed #4fd6b833;font-size:1.05rem}
+.clues li:before{content:attr(data-n);position:absolute;left:0;top:6px;color:var(--gold);font-weight:700}
+.clues li.new{animation:drop .3s steps(4) both}
+small{display:block;color:#9fcfc4}
+/* map */
+#mapwrap{position:relative;width:100%;max-width:900px;border:3px solid var(--line);box-shadow:6px 6px 0 #0008;background:#0b3f4a;touch-action:manipulation}
+#map{display:block;width:100%;height:auto;image-rendering:pixelated;cursor:crosshair}
+#mapwrap .hint{position:absolute;left:0;right:0;bottom:6px;font-size:.85rem;color:#eafff8cc;pointer-events:none;text-shadow:1px 1px 0 #000}
+#mapwrap.done #map{cursor:default}
+/* results */
+.badge{display:inline-block;background:var(--c);color:#06171c;font-weight:700;font-size:1.3rem;padding:3px 14px;margin:4px}
+.big{font-size:2.6rem;font-weight:700;color:var(--c,var(--gold))}
+.res{list-style:none;padding:0;margin:8px 0;text-align:left}
+.res li{display:flex;justify-content:space-between;gap:10px;padding:5px 0 5px 8px;border-left:8px solid var(--c);border-bottom:2px dashed #4fd6b833}
+.res b{color:var(--c);white-space:nowrap}
+/* octopus */
+.octo{width:calc(14px*var(--s,5));height:calc(14px*var(--s,5));image-rendering:pixelated;flex:none;display:block}
+.bob{animation:bob 1.2s steps(2) infinite}@keyframes bob{50%{transform:translateY(-6%)}}
+.hop{animation:hop .5s steps(4)}@keyframes hop{50%{transform:translateY(-35%)}}
+.buddy{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;margin:0 0 8px}
+.say{position:relative;margin:0;background:var(--text);color:#06171c;padding:8px 12px;font-size:1.05rem;line-height:1.25;box-shadow:4px 4px 0 #0008;text-align:left;max-width:420px}
+.say:before{content:'';position:absolute;left:-10px;top:50%;margin-top:-7px;border-style:solid;border-width:7px 10px 7px 0;border-color:transparent var(--text) transparent transparent}
+/* side menu */
+#burger{position:fixed;z-index:20;top:8px;left:8px;width:42px;height:38px;padding:0;background:var(--panel);border:2px solid var(--line);color:var(--text);font-size:1.4rem;line-height:1;cursor:pointer;box-shadow:none}
+#burger:active{transform:none}
+#scrim{position:fixed;inset:0;z-index:21;background:#0009;opacity:0;pointer-events:none;transition:opacity .2s}
+#side{position:fixed;z-index:22;top:0;left:0;bottom:0;width:min(270px,80vw);background:#0b2a30;border-right:3px solid var(--line);box-shadow:6px 0 0 #0008;transform:translateX(-110%);transition:transform .25s steps(5);padding:14px;display:flex;flex-direction:column;gap:8px;text-align:left}
+body.menu #side{transform:none}body.menu #scrim{opacity:1;pointer-events:auto}
+#side h3{margin:4px 0 10px;color:var(--gold);font-size:1.3rem;display:flex;align-items:center;gap:8px}
+#side a{display:block;color:var(--text);text-decoration:none;padding:10px 12px;border:2px solid #2c5960;font-size:1.1rem}
+#side a:hover,#side a:focus{border-color:var(--gold);outline:none}
+#side a[aria-current]{border-color:var(--line);background:#4fd6b822}
+#side #close{align-self:flex-end;background:none;border:0;box-shadow:none;color:#9fcfc4;font-size:1.4rem;padding:0 4px}
+footer{font-size:.75rem;color:#6f9c94;margin-top:auto;padding-top:8px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<button id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="side">&#9776;</button>
+<div id="scrim"></div>
+<nav id="side" aria-label="Games"><button type="button" id="close" aria-label="Close menu">&times;</button><h3><img id="menuocto" class="octo" alt="" style="--s:2">GAMES</h3>
+<a href="index.html">Infinitian</a><a href="geo.html" aria-current="page">Geo Dive</a><a href="wordle.html">Infinite Wordle</a></nav>
+<main id="app"></main>
+<script>
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const HEAD=['....oooooo....','..oolloooooo..','.oollooooooooo','.oooooooooooo.','oowwooooowwooo','oowkooooowkooo','oowwooooowwooo','ooooommmooooo.','.oooooooooooo.','..oooooooooo..'];
+const ARMS=[['.oo.oo..oo.oo.','oo..oo..oo..oo','o...o....o...o','oo..oo..oo..oo'],['.oo.oo..oo.oo.','.oo.oo..oo.oo.','..o..o..o..o..','.oo.oo..oo.oo.']];
+// face features painted over the head silhouette: [x, y, rows]
+const FACES={
+  idle:[[2,4,['ww','wk','ww']],[9,4,['ww','wk','ww']],[5,7,['mmm']]],
+  think:[[2,4,['wk','ww','ww']],[9,4,['wk','ww','ww']],[6,7,['mm']]],
+  nervous:[[2,4,['ww','kw','ww']],[9,4,['ww','kw','ww']],[5,7,['m.m','.m.']],[12,1,['t','t']]],
+  happy:[[1,5,['.kk.','k..k']],[8,5,['.kk.','k..k']],[5,7,['m..m','.mm.']],[1,7,['cc']],[11,7,['cc']]],
+  wow:[[1,3,['www','wkw','www']],[9,3,['www','wkw','www']],[6,7,['mm','mm']]],
+  star:[[1,3,['.y.','yyy','.y.']],[9,3,['.y.','yyy','.y.']],[5,7,['m..m','.mm.']],[1,7,['cc']],[11,7,['cc']]],
+  sad:[[2,4,['ww','ww','wk']],[9,4,['ww','ww','wk']],[5,8,['.mm.','m..m']],[2,7,['t']]]
+};
+const OPAL={o:'#e5383b',l:'#ff8f8f',w:'#fff',k:'#17122b',m:'#6e0d1a',c:'#ff7b7b',t:'#7fd8ff',y:'#ffc857'};
+const faces={},faceOf=m=>faces[m]||(faces[m]=(()=>{const r=HEAD.map(x=>x.replace(/[^.l]/g,'o').split(''));
+  for(const [x,y,rows] of FACES[m]||FACES.idle)rows.forEach((row,j)=>[...row].forEach((c,i)=>{if(c!=='.')r[y+j][x+i]=c}));return r.map(a=>a.join(''))})());
+const octoURL={};
+function octoSrc(m,f){const key=m+f;if(octoURL[key])return octoURL[key];
+  const c=document.createElement('canvas');c.width=c.height=14;const g=c.getContext('2d');
+  const put=(rows,y)=>rows.forEach((row,j)=>[...row].forEach((ch,i)=>{if(OPAL[ch]){g.fillStyle=OPAL[ch];g.fillRect(i,y+j,1,1)}}));
+  put(faceOf(m),0);put(ARMS[f],10);return octoURL[key]=c.toDataURL()}
+let octoF=0;
+const octo=(m='idle',sz=5,cls='bob')=>`<img class="octo ${cls}" data-m="${m}" src="${octoSrc(m,0)}" alt="" aria-hidden="true" style="--s:${sz}">`;
+const buddy=(m,line,sz=6)=>`<div class="buddy">${octo(m,sz)}${line?`<p class="say">${line}</p>`:''}</div>`;
+function setMood(img,m,hop){if(!img)return;img.dataset.m=m;img.src=octoSrc(m,octoF);if(hop){img.classList.remove('hop');void img.offsetWidth;img.classList.add('hop')}}
+if(!still)setInterval(()=>{octoF^=1;document.querySelectorAll('img.octo').forEach(i=>i.src=octoSrc(i.dataset.m,octoF))},420);
+
+// ---------- places: [name, country, lat, lon, clues from vague to nearly a giveaway] ----------
+const PLACES=[
+["Paris","France",48.86,2.35,["Locals greet you with \"Bonjour!\"","A river called the Seine flows through the middle.","People line up for fresh baguettes every morning.","An iron tower from 1889 looks over the rooftops."]],
+["London","United Kingdom",51.51,-0.13,["People here drive on the left and love a cup of tea.","The river Thames winds through it.","Red double-decker buses everywhere.","A famous clock tower is nicknamed Big Ben."]],
+["Rome","Italy",41.90,12.50,["\"Ciao!\" Lunch might be pasta, then gelato.","It's said to be built on seven hills.","There's a whole separate country inside this city.","Gladiators once fought in its giant Colosseum."]],
+["Athens","Greece",37.98,23.73,["The alphabet here starts alpha, beta, gamma.","Hot dry summers, olive trees and the sea nearby.","The first modern Olympics were held here in 1896.","The Parthenon sits on a rocky hill above the city."]],
+["Istanbul","Türkiye",41.01,28.98,["Tea is served in small tulip-shaped glasses.","The city sits on two continents at once.","A strait called the Bosphorus splits it in half.","The Hagia Sophia and the Blue Mosque face each other."]],
+["Moscow","Russia",55.76,37.62,["The alphabet here is Cyrillic.","Winters are long and very snowy.","Its metro stations look like underground palaces.","Colourful onion domes stand by Red Square."]],
+["Reykjavik","Iceland",64.15,-21.94,["You might see the northern lights in winter.","Volcanoes and geysers are a short drive away.","It's the northernmost capital of a sovereign country.","Hot springs heat many of its homes."]],
+["Amsterdam","Netherlands",52.37,4.90,["More bicycles than people live here.","Much of this country is below sea level.","Rows of narrow houses lean along the water.","Famous for its canals and tulips."]],
+["Barcelona","Spain",41.39,2.17,["Locals here speak Catalan as well as Spanish.","A sunny city on the Mediterranean coast.","Its football club wears blue and red stripes.","A huge basilica has been under construction since 1882."]],
+["Berlin","Germany",52.52,13.40,["\"Guten Tag!\" Bread and sausages are everywhere.","A wall once split this city in two.","The Brandenburg Gate stands in the centre.","It's the capital of the most populous country in the EU."]],
+["Stockholm","Sweden",59.33,18.07,["Lunch might be meatballs with lingonberry jam.","The city is spread across 14 islands.","The Nobel Prize ceremony is held here.","It's the capital of the country that gave the world flat-pack furniture."]],
+["Venice","Italy",45.44,12.32,["There are no cars in the old city at all.","Streets here are made of water.","Gondoliers steer boats with a single oar.","Its Grand Canal and St Mark's Square are world famous."]],
+["Lisbon","Portugal",38.72,-9.14,["\"Olá!\" Try a custard tart called a pastel de nata.","Old yellow trams climb steep hills.","It's the westernmost capital of mainland Europe.","It sits where the river Tagus meets the Atlantic."]],
+["Dublin","Ireland",53.35,-6.26,["Green is the colour of national pride here.","The river Liffey divides north and south.","A famous dark stout is brewed here.","James Joyce set Ulysses in this city."]],
+["Edinburgh","United Kingdom",55.95,-3.19,["You might hear bagpipes on the street.","A castle sits on an old volcanic rock.","Every August it hosts the world's largest arts festival.","It's the capital of Scotland."]],
+["Cairo","Egypt",30.04,31.24,["The language here is Arabic, and the sun is fierce.","The longest river in Africa runs through it.","Ancient pyramids stand on the city's edge.","The Great Sphinx of Giza is nearby."]],
+["Marrakesh","Morocco",31.63,-8.01,["Mint tea is poured from high above the glass.","Snowy mountains rise behind a desert city.","Its huge main square fills with food stalls at night.","Known as the Red City for its pink-red walls."]],
+["Nairobi","Kenya",-1.29,36.82,["People greet each other with \"Jambo!\"","It sits almost exactly on the equator, but high up.","There's a national park with lions right next to the city.","It's the capital of the country famous for safaris in the Maasai Mara."]],
+["Cape Town","South Africa",-33.92,18.42,["This country has 12 official languages.","Penguins live on a beach near the city.","A flat-topped mountain towers over it.","It's near the southern tip of Africa."]],
+["Lagos","Nigeria",6.52,3.38,["Afrobeats music blasts from every corner.","It's one of the biggest cities in Africa.","It's the heart of a huge film industry called Nollywood.","It's in the most populous country in Africa."]],
+["Addis Ababa","Ethiopia",9.01,38.75,["This country has its own calendar and its own alphabet.","It's one of the highest capital cities in the world.","Coffee is said to have been discovered in this country.","The African Union has its headquarters here."]],
+["Stone Town, Zanzibar","Tanzania",-6.16,39.19,["Swahili is spoken here.","It's on a tropical island in the Indian Ocean.","Famous for spices like cloves and nutmeg.","Freddie Mercury was born here."]],
+["Timbuktu","Mali",16.77,-3.01,["Its name is used to mean \"the middle of nowhere\".","It's on the edge of the Sahara desert.","Its mosques are built from mud.","It was a famous centre of learning in the 1300s and 1400s."]],
+["Antananarivo","Madagascar",-18.88,47.51,["Lemurs live in this country and nowhere else.","It's on the fourth-largest island in the world.","Rice is eaten at almost every meal.","It's the capital of an island off the east coast of Africa."]],
+["Dubai","United Arab Emirates",25.20,55.27,["Arabic is spoken, but you'll hear English everywhere.","It's a desert city on the Persian Gulf.","There's an indoor ski slope in a shopping mall.","The world's tallest building is here."]],
+["Jerusalem","Israel",31.77,35.21,["It's a holy city in three major religions.","Its old city is surrounded by stone walls.","The Western Wall and the Dome of the Rock are here.","It's about an hour's drive from the Dead Sea."]],
+["Petra","Jordan",30.32,35.48,["You'll need to cross a dry, rocky desert to get here.","Buildings are carved straight into the pink cliffs.","Its most famous building is called the Treasury.","Indiana Jones visited it in a film."]],
+["Mumbai","India",19.08,72.88,["Street food here includes vada pav.","It's a huge port city on the Arabian Sea.","It's home to the Bollywood film industry.","The Gateway of India arch stands on its waterfront."]],
+["Agra","India",27.18,78.01,["The local language is Hindi.","It's on the banks of the Yamuna river.","An emperor built a white marble tomb for his wife here.","Home of the Taj Mahal."]],
+["Kathmandu","Nepal",27.72,85.32,["Prayer flags flap in the mountain wind.","The world's highest mountains are nearby.","Trekkers stop here before heading to Everest.","It's the capital of the only country with a non-rectangular flag."]],
+["Bangkok","Thailand",13.76,100.50,["Street food here might be pad thai or mango sticky rice.","Tuk-tuks zip through heavy traffic.","Floating markets and golden temples fill the city.","It's the capital of the only Southeast Asian country never colonised by Europeans."]],
+["Hanoi","Vietnam",21.03,105.85,["A bowl of pho is a classic breakfast.","Millions of motorbikes fill the streets.","Its old quarter has a street for every trade.","It's the capital of a long, thin country shaped like an S."]],
+["Singapore","Singapore",1.35,103.82,["English, Malay, Mandarin and Tamil are all official here.","It's a city and a country at the same time.","Giant metal \"supertrees\" glow in a garden at night.","It's at the southern tip of the Malay Peninsula."]],
+["Denpasar, Bali","Indonesia",-8.65,115.22,["This country has more than 17,000 islands.","Rice terraces climb the green hills.","Most people on this island are Hindu, unlike the rest of the country.","It's a famous surf and holiday island."]],
+["Manila","Philippines",14.60,120.98,["Locals speak Filipino and English.","Colourful jeepneys carry passengers around.","Its bay is famous for its sunsets.","It's the capital of a country with more than 7,000 islands."]],
+["Beijing","China",39.90,116.40,["The most widely spoken language here is Mandarin.","Try the famous roast duck.","The emperors' Forbidden City is in the centre.","The Great Wall is a short trip away."]],
+["Ulaanbaatar","Mongolia",47.89,106.91,["Many people here still live in round felt tents called gers.","It's the coldest national capital in the world.","Horses outnumber people in this country.","Genghis Khan's empire began here."]],
+["Seoul","South Korea",37.57,126.98,["Kimchi is served with almost every meal.","K-pop is everywhere.","Old palaces stand next to giant glass towers.","It's less than 60 km from a heavily guarded border."]],
+["Tokyo","Japan",35.68,139.69,["Trains here are famous for arriving on time to the second.","It's the most populous metropolitan area on Earth.","The world's busiest crossing is in Shibuya.","On a clear day you can see Mount Fuji."]],
+["Kyoto","Japan",35.01,135.77,["Bullet trains can get you here in a couple of hours.","It was the country's capital for over a thousand years.","It has around 1,600 Buddhist temples.","Thousands of orange torii gates line a hillside shrine."]],
+["Sydney","Australia",-33.87,151.21,["Locals might call you \"mate\".","Christmas here falls in summer.","Bondi Beach is a short bus ride away.","An opera house with sail-shaped roofs sits on the harbour."]],
+["Auckland","New Zealand",-36.85,174.76,["The Maori name for this country is Aotearoa.","The city is built on more than 50 volcanoes.","Sheep outnumber people in this country.","It's the largest city of the country where The Lord of the Rings was filmed."]],
+["Queenstown","New Zealand",-45.03,168.66,["It's on the South Island.","A long lake is surrounded by jagged mountains.","Commercial bungee jumping started here.","It calls itself the adventure capital of the world."]],
+["Honolulu","United States",21.31,-157.86,["People greet you with \"Aloha!\"","It's on an island in the middle of the Pacific.","Surfers ride the waves at Waikiki.","Pearl Harbor is nearby."]],
+["Anchorage","United States",61.22,-149.90,["In summer the sun barely sets.","Moose sometimes wander through town.","The biggest city in the largest US state.","The famous Iditarod sled dog race starts here."]],
+["Vancouver","Canada",49.28,-123.12,["Mountains, ocean and rainforest are all close by.","It's on the Pacific coast, just north of the US border.","Its huge Stanley Park sits right next to downtown.","It hosted the 2010 Winter Olympics."]],
+["San Francisco","United States",37.77,-122.42,["Thick fog rolls in on summer afternoons.","Cable cars climb its steep hills.","Alcatraz prison is on an island in its bay.","The Golden Gate Bridge is here."]],
+["Las Vegas","United States",36.17,-115.14,["It's a city in the middle of the desert.","It never really sleeps.","A copy of the Eiffel Tower and a pyramid stand on the same street.","Famous for casinos on The Strip."]],
+["Chicago","United States",41.88,-87.63,["Locals love deep-dish pizza.","It's on the shore of a huge freshwater lake.","Nicknamed the Windy City.","A shiny bean-shaped sculpture reflects its skyline."]],
+["New Orleans","United States",29.95,-90.07,["Jazz drifts out of every bar.","It's near where a mighty river meets the Gulf.","Beignets and gumbo are local favourites.","It throws a huge Mardi Gras party every year."]],
+["New York City","United States",40.71,-74.01,["Yellow cabs fill the streets.","It has five boroughs.","Times Square glows all night.","A green statue holding a torch greets ships in its harbour."]],
+["Toronto","Canada",43.65,-79.38,["You'll hear more than 150 languages here.","It's on the shore of Lake Ontario.","Niagara Falls is about 90 minutes away.","The tall CN Tower dominates its skyline."]],
+["Mexico City","Mexico",19.43,-99.13,["Tacos al pastor are sold on almost every corner.","It's built high in the mountains, on an old lake bed.","It was once the Aztec capital Tenochtitlan.","It's the most populous city in North America."]],
+["Havana","Cuba",23.11,-82.37,["Salsa music and cigars are everywhere.","Classic 1950s American cars still drive its streets.","Its seaside promenade is called the Malecón.","It's the capital of the largest island in the Caribbean."]],
+["Galápagos Islands","Ecuador",-0.74,-90.31,["This place sits right on the equator.","Giant tortoises roam freely.","It's about 1,000 km from the mainland.","Charles Darwin studied finches here."]],
+["Lima","Peru",-12.05,-77.04,["Ceviche is the national dish.","It's a coastal capital where it almost never rains.","Its old centre was founded by Spanish conquerors.","It's the capital of the country where Machu Picchu is."]],
+["Cusco","Peru",-13.53,-71.97,["You might feel dizzy from the altitude here.","Llamas and alpacas are a common sight.","It was the capital of the Inca Empire.","It's the gateway to Machu Picchu."]],
+["Rio de Janeiro","Brazil",-22.91,-43.17,["People here speak Portuguese.","Beaches like Copacabana line the city.","It holds the world's most famous Carnival.","A giant statue of Christ watches over it from a mountain."]],
+["Buenos Aires","Argentina",-34.60,-58.38,["Steak and red wine are national favourites.","It's on the widest river estuary in the world.","Tango was born in its streets.","Its main avenue has a giant white obelisk."]],
+["Ushuaia","Argentina",-54.80,-68.30,["It's often called the end of the world.","It's one of the southernmost cities on Earth.","Ships leave from here for Antarctica.","It's on the island of Tierra del Fuego."]],
+["Easter Island","Chile",-27.15,-109.43,["It's one of the most remote inhabited islands in the world.","The nearest inhabited land is over 2,000 km away.","Its people are Polynesian, but it belongs to a South American country.","Almost 1,000 giant stone heads called moai stand here."]],
+["Longyearbyen, Svalbard","Norway",78.22,15.65,["Polar bears outnumber people on these islands.","The sun doesn't rise for months in winter.","A seed vault here protects the world's crops.","It's one of the northernmost towns on Earth."]]
+];
+// ---------- game ----------
+const $=id=>document.getElementById(id),app=$('app');
+const store={get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const TIERS=[[100,'INFINITE','#ffffff'],[95,'ABYSSAL','#ffc857'],[88,'MYTHIC','#ff5e7a'],[78,'LEGENDARY','#ff9f43'],[66,'EPIC','#c58bff'],[50,'RARE','#4db8ff'],[30,'UNCOMMON','#7ee081'],[1,'COMMON','#c9d4d2'],[0,'MISS','#ff6b5e']];
+const tier=p=>TIERS.find(t=>p>=t[0]);
+const ROUNDS=5,MAX=1000,CLUE_COST=[1,.85,.7,.55];
+const pick=a=>a[Math.random()*a.length|0];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const km=(a,b,c,d)=>{const r=Math.PI/180,x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;return 6371*2*Math.asin(Math.sqrt(x))};
+const fmtKm=d=>d<1?'right on it':d<10?d.toFixed(1)+' km':Math.round(d).toLocaleString()+' km';
+// points: 1000 m on the spot, about half at 1,400 km, then fading out; fewer clues used = more points
+const points=(d,clues)=>Math.round(MAX*Math.exp(-d/2000)*CLUE_COST[clues-1]);
+
+let run=[],round=0,total=0,clues=1,guess=null,done=false,place=null;
+function pickPlaces(){let seen=store.get('geo-seen',[]).filter(n=>PLACES.some(p=>p[0]===n));
+  let pool=PLACES.filter(p=>!seen.includes(p[0]));if(pool.length<ROUNDS){seen=[];pool=PLACES.slice()}
+  for(let i=pool.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[pool[i],pool[j]]=[pool[j],pool[i]]}
+  const out=pool.slice(0,ROUNDS);store.set('geo-seen',seen.concat(out.map(p=>p[0])));return out}
+
+const hud=()=>`<div class="hud"><div class="chip">ROUND<b>${Math.min(round+1,ROUNDS)}/${ROUNDS}</b></div><div class="chip">DEPTH<b>${total} m</b></div><div class="chip">BEST<b>${store.get('geo-best',0)} m</b></div></div>`;
+
+function home(){
+  app.innerHTML=`<h1>GEO <span>DIVE</span></h1>
+  ${buddy('happy',pick(["I've been swimming all over the world. Guess where I surfaced!","Read my clues, then drop a pin on the map.","The closer your pin, the deeper we dive!"]),7)}
+  <div class="panel"><p>${ROUNDS} places per run. Each starts with one clue; ask for more if you need them, but every extra clue makes the round worth less. Tap the map to drop your pin.</p>
+  <div class="row"><button id="go">START DIVE</button></div>
+  <small style="margin-top:10px">Best run: ${store.get('geo-best',0)} m · Runs: ${store.get('geo-runs',0)}</small></div>
+  <footer>Map outline: Natural Earth, via world-atlas (ISC licence).</footer>`;
+  $('go').onclick=start;
+}
+function start(){run=pickPlaces();round=0;total=0;ask()}
+
+function ask(){
+  place=run[round];clues=1;guess=null;done=false;
+  app.innerHTML=`${hud()}
+  <div class="panel">${buddy('think','Where did I surface? Here\'s what I can see:',4)}
+  <ul class="clues" id="clues"></ul>
+  <div class="row"><button class="alt" id="more"></button></div></div>
+  <div id="mapwrap"><canvas id="map"></canvas><div class="hint" id="hint">Tap the map to drop your pin</div></div>
+  <div class="row"><button id="guess" disabled>GUESS</button></div>`;
+  showClues();
+  $('more').onclick=()=>{if(clues<4){clues++;showClues(true)}};
+  $('guess').onclick=submit;
+  setupMap();
+}
+function showClues(added){
+  $('clues').innerHTML=place[4].slice(0,clues).map((c,i)=>`<li data-n="${i+1}"${added&&i===clues-1?' class="new"':''}>${esc(c)}</li>`).join('');
+  const more=$('more');
+  if(clues<4){more.textContent=`ANOTHER CLUE (worth ${Math.round(CLUE_COST[clues-1]*100)}% → ${Math.round(CLUE_COST[clues]*100)}%)`;more.disabled=false}
+  else{more.textContent='NO MORE CLUES';more.disabled=true}
+  if(added)setMood(app.querySelector('.buddy .octo'),clues===4?'nervous':'think',true);
+}
+function submit(){
+  if(!guess||done)return;done=true;
+  const d=km(guess[0],guess[1],place[2],place[3]),pts=points(d,clues),t=tier(Math.round(pts/MAX*100));
+  total+=pts;
+  app.querySelector('.hud').outerHTML=hud();
+  run[round].result={d,pts,clues};
+  drawMap();
+  $('mapwrap').classList.add('done');$('hint').textContent='';
+  const lines={INFINITE:["Bullseye! Were you following me?!"],ABYSSAL:["Incredibly close!","You must have a map in your head."],MYTHIC:["So close I can see you waving!"],
+    LEGENDARY:["Ooh, right in the neighbourhood."],EPIC:["Nice! Same part of the world."],RARE:["Not bad! Right region, roughly."],
+    UNCOMMON:["Hmm, a fair swim away."],COMMON:["That's a long swim..."],MISS:["Glub... other side of the world!"]};
+  const mood=pts>=880?'star':pts>=660?'wow':pts>=300?'happy':pts>=10?'idle':'sad';
+  const panel=app.querySelector('.panel');
+  panel.style.setProperty('--c',t[2]);
+  panel.innerHTML=`${buddy(mood,pick(lines[t[1]]),5)}
+  <h2 style="margin:4px 0">${esc(place[0])}, ${esc(place[1])}</h2>
+  <small>${d<1?'Your pin was right on it':'Your pin was '+fmtKm(d)+' away'} · ${clues} clue${clues>1?'s':''} used</small>
+  <div class="badge">${t[1]}</div><div class="big">+${pts} m</div>`;
+  const g=$('guess');g.disabled=false;g.textContent=round+1<ROUNDS?'NEXT PLACE':'SEE RESULTS';
+  g.onclick=()=>{++round<ROUNDS?ask():results()};g.focus();
+}
+function results(){
+  const old=store.get('geo-best',0),record=total>old;
+  store.set('geo-best',Math.max(old,total));store.set('geo-runs',store.get('geo-runs',0)+1);
+  const avg=total/ROUNDS;
+  const share=`🐙 Infinitian Geo Dive: ${total} m\n`+run.map(p=>['🌟','🟨','🟥','🟧','🟪','🟦','🟩','⬜','⬛'][TIERS.indexOf(tier(Math.round(p.result.pts/MAX*100)))]).join('')+'\n'+location.href.split('?')[0];
+  app.innerHTML=`<div class="panel">${buddy(record||avg>=660?'star':avg>=300?'happy':'idle',record?'New best dive! You really know the world.':avg>=660?'What a trip!':avg>=300?'Good travelling! Again?':'Let\'s go exploring again!',5)}
+  <small>${record?'NEW BEST RUN!':'RUN OVER · BEST '+old+' m'}</small><div class="big">${total} m</div>
+  <ul class="res">${run.map(p=>{const t=tier(Math.round(p.result.pts/MAX*100));return `<li style="--c:${t[2]}"><div><small>${p.result.d<1?'Right on it':fmtKm(p.result.d)+' off'} · ${t[1]}</small>${esc(p[0])}, ${esc(p[1])}</div><b>${p.result.pts} m</b></li>`}).join('')}</ul>
+  <div class="row"><button id="again">NEW RUN</button><button class="alt" id="sh">COPY RESULT</button><button class="alt" id="hm">HOME</button></div></div>`;
+  $('again').onclick=start;$('hm').onclick=home;
+  const sh=$('sh');sh.onclick=()=>navigator.clipboard.writeText(share).then(()=>sh.textContent='COPIED!',()=>sh.textContent='COPY FAILED');
+}
+
+// ---------- the pixel world map ----------
+// Equirectangular, latitudes 84°N to 60°S. Land is rasterised small and scaled up for chunky pixels.
+const LAT_N=84,LAT_S=-60,MW=360,MH=Math.round(MW*(LAT_N-LAT_S)/360);
+let landImg=null,landRings=null;
+const toXY=(lat,lon,w,h)=>[(lon+180)/360*w,(LAT_N-lat)/(LAT_N-LAT_S)*h];
+async function loadLand(){
+  if(landRings)return landRings;
+  const t=await (await fetch('geo-land.json')).json();
+  const [sx,sy]=t.transform.scale,[tx,ty]=t.transform.translate;
+  const arcs=t.arcs.map(a=>{let x=0,y=0;return a.map(([dx,dy])=>{x+=dx;y+=dy;return [x*sx+tx,y*sy+ty]})});
+  const ring=ids=>{const pts=[];ids.forEach(i=>{const a=i<0?arcs[~i].slice().reverse():arcs[i];pts.push(...(pts.length?a.slice(1):a))});return pts};
+  const polys=[];
+  for(const geo of t.objects.land.geometries)for(const p of (geo.type==='Polygon'?[geo.arcs]:geo.arcs))polys.push(p.map(ring));
+  return landRings=polys;
+}
+function rasterLand(){
+  const c=document.createElement('canvas');c.width=MW;c.height=MH;const g=c.getContext('2d');
+  g.fillStyle='#0b3f4a';g.fillRect(0,0,MW,MH);
+  g.fillStyle='#ffffff10';for(let lon=-150;lon<180;lon+=30)g.fillRect(toXY(0,lon,MW,MH)[0]|0,0,1,MH);
+  for(let lat=-60;lat<=80;lat+=30)g.fillRect(0,toXY(lat,0,MW,MH)[1]|0,MW,1);
+  if(landRings){g.fillStyle='#3e8f6e';
+    for(const poly of landRings){
+      // unwrap longitudes so shapes crossing the 180° line stay in one piece, then draw at three offsets
+      const rings=poly.map(r=>{const u=[];let prev=null;for(const [lon,lat] of r){let L=lon;if(prev!==null){while(L-prev>180)L-=360;while(prev-L>180)L+=360}u.push([L,lat]);prev=L}return u});
+      for(const off of [-360,0,360]){g.beginPath();for(const u of rings){u.forEach(([lon,lat],i)=>{const [x,y]=toXY(lat,lon+off,MW,MH);i?g.lineTo(x,y):g.moveTo(x,y)});g.closePath()}g.fill('evenodd')}
+    }
+    // pixel-perfect edges: snap anti-aliased pixels to land or sea
+    const d=g.getImageData(0,0,MW,MH),p=d.data;
+    for(let i=0;i<p.length;i+=4){const k=p[i+1]>103;p[i]=k?62:11;p[i+1]=k?143:63;p[i+2]=k?110:74}
+    g.putImageData(d,0,0);
+  }
+  return c;
+}
+function setupMap(){
+  const cv=$('map');cv.width=MW*2;cv.height=MH*2;
+  if(!landImg){landImg=rasterLand();loadLand().then(()=>{landImg=rasterLand();drawMap()}).catch(()=>{$('hint').textContent='Map outline failed to load, but you can still place a pin.'})}
+  drawMap();
+  cv.onclick=e=>{if(done)return;const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+    guess=[LAT_N-y*(LAT_N-LAT_S),x*360-180];$('guess').disabled=false;$('hint').textContent='Tap again to move your pin';drawMap()};
+}
+function drawMap(){
+  const cv=$('map');if(!cv)return;const g=cv.getContext('2d'),W=cv.width,H=cv.height;g.imageSmoothingEnabled=false;
+  g.drawImage(landImg,0,0,W,H);
+  const pin=(lat,lon,m,sz)=>{const [x,y]=toXY(lat,lon,W,H),img=octoImg(m);g.drawImage(img,Math.round(x-7*sz),Math.round(y-14*sz),14*sz,14*sz)};
+  if(guess)pin(guess[0],guess[1],done?'idle':'happy',2);
+  if(done){
+    const [ax,ay]=toXY(place[2],place[3],W,H),[gx,gy]=toXY(guess[0],guess[1],W,H);
+    g.fillStyle='#ffc857';const n=Math.max(1,Math.hypot(ax-gx,ay-gy)/6|0);for(let i=0;i<=n;i+=2)g.fillRect(Math.round(gx+(ax-gx)*i/n)-1,Math.round(gy+(ay-gy)*i/n)-1,3,3);
+    // answer: a gold star made of pixels
+    g.fillStyle='#ffc857';[[0,-3,1,7],[-3,0,7,1],[-2,-2,5,5]].forEach(([a,b,w,h])=>g.fillRect(Math.round(ax)+a*2,Math.round(ay)+b*2,w*2,h*2));
+    g.fillStyle='#fff';g.fillRect(Math.round(ax)-1,Math.round(ay)-1,2,2);
+  }
+}
+const imgCache={};
+function octoImg(m){if(imgCache[m])return imgCache[m];const i=new Image();i.src=octoSrc(m,0);i.onload=drawMap;return imgCache[m]=i}
+
+// ---------- menu ----------
+{const B=document.body,bg=$('burger'),set=o=>{B.classList.toggle('menu',o);bg.setAttribute('aria-expanded',o)};
+bg.onclick=()=>set(true);$('scrim').onclick=$('close').onclick=()=>set(false);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&B.classList.contains('menu'))set(false);if(e.key==='Enter'&&!B.classList.contains('menu')&&$('guess')&&!$('guess').disabled&&document.activeElement.tagName!=='BUTTON')$('guess').click()});
+const mi=$('menuocto');mi.dataset.m='happy';mi.src=octoSrc('happy',0);
+const l=document.createElement('link');l.rel='icon';l.href=octoSrc('happy',0);document.head.appendChild(l)}
+home();
+</script></body></html>
