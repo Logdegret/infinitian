@@ -45,11 +45,11 @@ body.menu #side{transform:none}body.menu #scrim{opacity:1;pointer-events:auto}
 #side a[aria-current]{border-color:var(--line);background:#4fd6b822}
 #side button{align-self:flex-end;background:none;border:0;color:#9fcfc4;font:inherit;font-size:1.4rem;cursor:pointer}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-</style></head><body>
+#side .blankbtn{margin-top:auto;background:none;border:2px dashed #2c5960;color:#9fcfc4;box-shadow:none;font-size:.95rem;padding:10px 12px;text-align:left}#side .blankbtn:hover,#side .blankbtn:focus{border-color:var(--gold);color:var(--text);outline:none}</style></head><body>
 <button id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="side">&#9776;</button>
 <div id="scrim"></div>
 <nav id="side" aria-label="Games"><button type="button" id="close" aria-label="Close menu">&times;</button><h3>GAMES</h3>
-<a href="index.html">Infinitian</a><a href="geo.html">Geo Dive</a><a href="wordle.html" aria-current="page">Infinite Wordle</a></nav>
+<a href="index.html">Infinitian</a><a href="geo.html">Geo Dive</a><a href="wordle.html" aria-current="page">Infinite Wordle</a><button type="button" id="blank" class="blankbtn">Open in about:blank</button></nav>
 <main id="app">
 <h1>INFINITE <span>WORDLE</span></h1>
 <div class="hud"><div class="chip">PLAYED<b id="sp">0</b></div><div class="chip">WIN %<b id="sw">0</b></div><div class="chip">STREAK<b id="ss">0</b></div><div class="chip">BEST<b id="sb">0</b></div></div>
@@ -139,4 +139,15 @@ function finish(g,row){
   save();hud();nextBtn.hidden=false;nextBtn.focus();
 }
 newGame();
+</script><script>
+// Open this page inside an about:blank tab (the address bar shows about:blank).
+(()=>{const b=document.getElementById('blank');if(!b)return;
+if(window.top!==window){b.remove();return}
+b.onclick=()=>{const w=window.open('about:blank','_blank');
+  if(!w){b.textContent='Pop-up blocked: allow pop-ups and try again';return}
+  const d=w.document;d.title=document.title;
+  const ic=document.querySelector('link[rel=icon]');if(ic){const l=d.createElement('link');l.rel='icon';l.href=ic.href;d.head.appendChild(l)}
+  d.body.style.cssText='margin:0;background:#06171c';
+  const f=d.createElement('iframe');f.src=location.href.split('#')[0];f.allow='clipboard-write; fullscreen';
+  f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0';d.body.appendChild(f)}})();
 </script></body></html>

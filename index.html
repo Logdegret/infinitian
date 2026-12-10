@@ -89,7 +89,7 @@ body.menu #side{transform:none}body.menu #scrim{opacity:1;pointer-events:auto}
 #side a:hover,#side a:focus{border-color:var(--gold);outline:none}
 #side a[aria-current]{border-color:var(--line);background:#4fd6b822}
 #side #close{align-self:flex-end;background:none;border:0;box-shadow:none;color:#9fcfc4;font-size:1.4rem;padding:0 4px}
-</style></head><body><button id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="side">&#9776;</button><div id="scrim"></div><nav id="side" aria-label="Games"><button type="button" id="close" aria-label="Close menu">&times;</button><h3><img id="menuocto" class="octo" alt="" style="--s:2">GAMES</h3><a href="index.html" aria-current="page">Infinitian</a><a href="geo.html">Geo Dive</a><a href="wordle.html">Infinite Wordle</a></nav><canvas id="sea" aria-hidden="true"></canvas><aside id="gauge" aria-hidden="true" hidden></aside><main id="app"></main><button id="mute" type="button"></button><div id="fx" aria-hidden="true"></div>
+#side .blankbtn{margin-top:auto;background:none;border:2px dashed #2c5960;color:#9fcfc4;box-shadow:none;font-size:.95rem;padding:10px 12px;text-align:left}#side .blankbtn:hover,#side .blankbtn:focus{border-color:var(--gold);color:var(--text);outline:none}</style></head><body><button id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="side">&#9776;</button><div id="scrim"></div><nav id="side" aria-label="Games"><button type="button" id="close" aria-label="Close menu">&times;</button><h3><img id="menuocto" class="octo" alt="" style="--s:2">GAMES</h3><a href="index.html" aria-current="page">Infinitian</a><a href="geo.html">Geo Dive</a><a href="wordle.html">Infinite Wordle</a><button type="button" id="blank" class="blankbtn">Open in about:blank</button></nav><canvas id="sea" aria-hidden="true"></canvas><aside id="gauge" aria-hidden="true" hidden></aside><main id="app"></main><button id="mute" type="button"></button><div id="fx" aria-hidden="true"></div>
 <script>
 const API='https://deepcut-answers.logankao99.workers.dev', /* <- paste your Worker URL here, e.g. https://deepcut-answers.yourname.workers.dev (empty = feature off) */
   EXTRA={};
@@ -495,4 +495,15 @@ home();if(API&&new URLSearchParams(location.search).get('room')&&'WebSocket' in 
 {const B=document.body,bg=document.getElementById('burger'),set=o=>{B.classList.toggle('menu',o);bg.setAttribute('aria-expanded',o)};
 bg.onclick=()=>set(true);document.getElementById('scrim').onclick=document.getElementById('close').onclick=()=>set(false);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&B.classList.contains('menu'))set(false)})}
+</script><script>
+// Open this page inside an about:blank tab (the address bar shows about:blank).
+(()=>{const b=document.getElementById('blank');if(!b)return;
+if(window.top!==window){b.remove();return}
+b.onclick=()=>{const w=window.open('about:blank','_blank');
+  if(!w){b.textContent='Pop-up blocked: allow pop-ups and try again';return}
+  const d=w.document;d.title=document.title;
+  const ic=document.querySelector('link[rel=icon]');if(ic){const l=d.createElement('link');l.rel='icon';l.href=ic.href;d.head.appendChild(l)}
+  d.body.style.cssText='margin:0;background:#06171c';
+  const f=d.createElement('iframe');f.src=location.href.split('#')[0];f.allow='clipboard-write; fullscreen';
+  f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0';d.body.appendChild(f)}})();
 </script></body></html>
