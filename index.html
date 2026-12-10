@@ -68,6 +68,16 @@ button.alt2{background:transparent;color:var(--gold);border-color:var(--gold);bo
 .hud .chip.on{border-color:var(--gold);box-shadow:0 0 14px var(--gold)}.hud .chip.off{opacity:.45}.gone{opacity:.25}.ev{margin-top:6px;color:#9fcfc4}.ev b{color:var(--gold)}
 .stats ul{margin:6px 0 12px}.bars{display:flex;align-items:flex-end;gap:4px;height:70px;margin:6px 0 12px;border-bottom:3px solid var(--line)}.bars i{flex:1;min-height:4px}
 .hb{display:flex;align-items:center;gap:8px;margin:3px 0}.hb span{width:6.5em;font-size:.8rem;color:var(--c)}.hb div{flex:1;height:10px;background:#0006}.hb div i{display:block;height:100%;background:var(--c)}.hb b{width:2.5em;text-align:right}
+/* the octopus, everywhere */
+.octo{width:calc(14px*var(--s,5));height:calc(14px*var(--s,5));image-rendering:pixelated;flex:none;display:block}
+.bob{animation:bob 1.2s steps(2) infinite}@keyframes bob{50%{transform:translateY(-6%)}}
+.hop{animation:hop .5s steps(4)}@keyframes hop{50%{transform:translateY(-35%)}}
+.buddy{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;max-width:600px;margin:0 auto}
+.panel .buddy{margin:0 0 6px}
+.say{position:relative;margin:0;background:var(--text);color:#06171c;padding:8px 12px;font-size:1.05rem;line-height:1.25;box-shadow:4px 4px 0 #0008;text-align:left;max-width:330px}
+.say:before{content:'';position:absolute;left:-10px;top:50%;margin-top:-7px;border-style:solid;border-width:7px 10px 7px 0;border-color:transparent var(--text) transparent transparent}
+.qspace{display:flex;align-items:center;justify-content:center}
+#side h3{display:flex;align-items:center;gap:8px}
 /* side menu */
 #burger{position:fixed;z-index:20;top:8px;left:8px;width:42px;height:38px;padding:0;background:var(--panel);border:2px solid var(--line);color:var(--text);font-size:1.4rem;line-height:1;cursor:pointer;box-shadow:none}
 #burger:active{transform:none}
@@ -79,7 +89,7 @@ body.menu #side{transform:none}body.menu #scrim{opacity:1;pointer-events:auto}
 #side a:hover,#side a:focus{border-color:var(--gold);outline:none}
 #side a[aria-current]{border-color:var(--line);background:#4fd6b822}
 #side #close{align-self:flex-end;background:none;border:0;box-shadow:none;color:#9fcfc4;font-size:1.4rem;padding:0 4px}
-</style></head><body><button id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="side">&#9776;</button><div id="scrim"></div><nav id="side" aria-label="Games"><button type="button" id="close" aria-label="Close menu">&times;</button><h3>GAMES</h3><a href="index.html" aria-current="page">Infinitian</a><a href="wordle.html">Infinite Wordle</a></nav><canvas id="sea" aria-hidden="true"></canvas><aside id="gauge" aria-hidden="true" hidden></aside><main id="app"></main><button id="mute" type="button"></button><div id="fx" aria-hidden="true"></div>
+</style></head><body><button id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="side">&#9776;</button><div id="scrim"></div><nav id="side" aria-label="Games"><button type="button" id="close" aria-label="Close menu">&times;</button><h3><img id="menuocto" class="octo" alt="" style="--s:2">GAMES</h3><a href="index.html" aria-current="page">Infinitian</a><a href="wordle.html">Infinite Wordle</a></nav><canvas id="sea" aria-hidden="true"></canvas><aside id="gauge" aria-hidden="true" hidden></aside><main id="app"></main><button id="mute" type="button"></button><div id="fx" aria-hidden="true"></div>
 <script>
 const API='https://deepcut-answers.logankao99.workers.dev', /* <- paste your Worker URL here, e.g. https://deepcut-answers.yourname.workers.dev (empty = feature off) */
   EXTRA={};
@@ -191,6 +201,7 @@ function home(){
   go2(0);meter(false);isDaily=false;
   const dd=(d=>d&&d.key===dailyKey()?d:null)(store.get('dc-daily',null));
   app.innerHTML=`<div class="space"></div><h1>INFINI<span>TIAN</span></h1>
+  ${buddy(pick(['idle','happy']),pick(HELLO),7)}
   <div class="panel home"><p>${ROUNDS} random questions per run. The rarer your answer, the deeper you sink.</p>${legend()}
   <button id="go">START RUN</button>
   <div class="row modes"><button id="stats" class="alt2">STATS</button><button id="daily" class="alt2">${dd?'DAILY: '+dd.total+' m':'DAILY DIVE'}</button>${API&&'WebSocket' in window?'<button id="duel" class="alt2">DUEL</button>':''}</div>
@@ -222,24 +233,26 @@ function start(daily){
     prompts=shuffle(pool).slice(0,ROUNDS);store.set('dc-used',used.concat(prompts));
   }
   round=0;total=0;log=[];
-  diving=true;SFX.splash();meter();app.innerHTML=`<div class="panel"><h2>Diving in…</h2></div>`;go2(.12,1600);
+  diving=true;seaMood='happy';SFX.splash();meter();app.innerHTML=`<div class="panel"><h2>Diving in…</h2></div>`;go2(.12,1600);
   setTimeout(()=>{diving=false;ask()},still?0:1600);
 }
 function ask(){
   const cat=prompts[round], end=Date.now()+SECS*1000; live=true;
-  meter();app.innerHTML=`${hud()}<div class="panel"><small>QUESTION ${round+1} OF ${ROUNDS}</small><h2>${cat}</h2></div><div class="space"></div>
+  meter();app.innerHTML=`${hud()}<div class="panel"><small>QUESTION ${round+1} OF ${ROUNDS}</small><h2>${cat}</h2></div><div class="space qspace">${octo('think',6)}</div>
   <div class="panel"><div id="bar"><div id="fill"></div></div>
   <div class="row"><input id="a" aria-label="Your answer" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="type one answer"><button id="sub">DIVE</button></div>
   <div id="msg" aria-live="polite"></div><small id="t">${SECS}s left</small><button class="alt" id="skip">skip</button></div>`;
-  const box=$('a'),msg=$('msg');box.focus();
+  const box=$('a'),msg=$('msg'),qo=app.querySelector('.qspace .octo');box.focus();
+  let low=false,back;const calm=()=>setMood(qo,low?'nervous':'think');
   const submit=()=>{audio();const r=match(cat,box.value);if(!r)report(cat,box.value);
     if(r&&!r.hint)return finish(r);
     msg.textContent=r?'So close! Check your spelling.':'Not on the list. Try another!';
+    setMood(qo,r?'wow':'sad',true);clearTimeout(back);back=setTimeout(calm,1100);
     SFX.wrong();box.classList.remove('shake');void box.offsetWidth;box.classList.add('shake');box.select()};
   $('sub').onclick=submit;box.onkeydown=e=>{if(e.key==='Enter'&&!e.repeat){e.preventDefault();submit()}};
   $('skip').onclick=()=>finish(null);
   let beep=6;
-  timer=setInterval(()=>{const left=Math.max(0,end-Date.now()),fill=$('fill');fill.style.width=left/SECS/10+'%';fill.classList.toggle('low',left<7000);$('t').textContent=Math.ceil(left/1000)+'s left';
+  timer=setInterval(()=>{const left=Math.max(0,end-Date.now()),fill=$('fill');fill.style.width=left/SECS/10+'%';fill.classList.toggle('low',left<7000);if(left<7000&&!low){low=true;calm()}$('t').textContent=Math.ceil(left/1000)+'s left';
     const s=Math.ceil(left/1000);if(s>0&&s<beep){beep=s;SFX.tick()}
     if(!left){const r=match(cat,box.value);if(!r)report(cat,box.value);finish(r&&!r.hint?r:null)}},100);
 }
@@ -251,7 +264,7 @@ function finish(r){
   bump(x=>{if(!r)x.none++;else{x.tiers[TIERS.indexOf(tier(pts))]++;if(!x.rarest||pts>x.rarest.pts)x.rarest={name:r.name,cat,pts}}});
   app.innerHTML=`${hud()}<div class="panel"><small>${cat}</small><h2>${r?r.name:'No answer'}</h2>
   ${r&&r.fixed?`<small>autocorrected from “${esc(r.fixed)}”</small>`:''}</div><div class="space"></div>
-  <div class="panel tier" style="--c:${tier(pts)[2]}"><div class="badge">${tier(pts)[1]}</div><div class="big">+${pts} m</div>${legend(pts)}<button id="n">${round+1<ROUNDS?'NEXT':'SEE RUN'}</button></div>`;
+  <div class="panel tier" style="--c:${tier(pts)[2]}">${buddy(moodFor(pts),pick(SAYS[tier(pts)[1]]),5)}<div class="badge">${tier(pts)[1]}</div><div class="big">+${pts} m</div>${legend(pts)}<button id="n">${round+1<ROUNDS?'NEXT':'SEE RUN'}</button></div>`;
   meter();go2(.12+total/(ROUNDS*100)*.88,400+pts*14);dramatic(pts);
   $('n').onclick=()=>{SFX.click();clearFx();++round<ROUNDS?ask():results()};
   setTimeout(()=>$('n')?.focus(),300);
@@ -264,8 +277,10 @@ function results(saved){
     else{record=total>old;store.set('dc-best',Math.max(total,old));store.set('dc-games',store.get('dc-games',0)+1)}
   }
   const label=isDaily?'DAILY DIVE · '+dailyKey():record?'NEW BEST RUN!':'RUN OVER · BEST '+old+' m';
-  const share=`Infinitian ${isDaily?'Daily '+dailyKey():'run'}: ${total} m\n`+log.map(l=>['🌟','🟨','🟥','🟧','🟪','🟦','🟩','⬜','⬛'][TIERS.indexOf(tier(l.pts))]).join('')+'\n'+location.href.split('?')[0];
-  app.innerHTML=`<div class="panel"><small>${label}</small><div class="big">${total} m</div>
+  const share=`🐙 Infinitian ${isDaily?'Daily '+dailyKey():'run'}: ${total} m\n`+log.map(l=>['🌟','🟨','🟥','🟧','🟪','🟦','🟩','⬜','⬛'][TIERS.indexOf(tier(l.pts))]).join('')+'\n'+location.href.split('?')[0];
+  const avg=total/ROUNDS,said=isDaily?(saved?'Come back tomorrow for a new Daily Dive!':'Same questions for everyone today. Compare with your friends!')
+    :record?'New best dive! I knew you had it in you.':avg>=66?'What a dive!':avg>=40?'Nice run. Again?':'Shallow waters today. One more?';
+  app.innerHTML=`<div class="panel">${buddy(record||avg>=66?'star':avg>=40?'happy':avg>=20?'idle':'sad',said,5)}<small>${label}</small><div class="big">${total} m</div>
   <ul>${log.map(l=>`<li style="--c:${tier(l.pts)[2]}"><div><small>${l.cat} · ${tier(l.pts)[1]}</small>${esc(l.name)}</div><b>${l.pts} m</b></li>`).join('')}</ul>
   <button id="again">${isDaily?'HOME':'NEW RUN'}</button> <button class="alt" id="sh">copy result</button></div>`;
   if(!saved){if(record)burst(90);SFX.end(record)}
@@ -281,7 +296,7 @@ function statsScreen(){
     games=x.duel.w+x.duel.l,streak=(()=>{let k=0,d=new Date(dailyKey()+'T12:00:00');const set=new Set(x.dailies);if(!set.has(dailyKey()))d.setDate(d.getDate()-1);
       while(set.has(d.toISOString().slice(0,10))){k++;d.setDate(d.getDate()-1)}return k})();
   const row=(l,v)=>`<li><div><small>${l}</small></div><b>${v}</b></li>`;
-  app.innerHTML=`<div class="panel stats"><small>YOUR DIVING RECORD</small>
+  app.innerHTML=`<div class="panel stats">${buddy('happy',x.rarest?'Everything we\'ve found together.':'Nothing in the log yet. Let\'s dive!',4)}<small>YOUR DIVING RECORD</small>
   <ul>${row('Best run',store.get('dc-best',0)+' m')}${row('Average run',n?avg+' m':'–')}${row('Runs played',n)}${row('Daily streak',streak+(streak===1?' day':' days'))}${row('Duels won',games?`${x.duel.w} of ${games}`:'–')}</ul>
   <small>LAST ${last.length||''} RUNS (gold = daily)</small>
   <div class="bars">${last.length?last.map(r=>`<i style="height:${Math.max(4,r.t/lm*100)}%;background:${r.d?'#ffc857':'#4fd6b8'}" title="${r.t} m"></i>`).join(''):'<small>No runs yet.</small>'}</div>
@@ -302,7 +317,7 @@ function duelLeave(){clearInterval(duelTick);if(ws){ws.onclose=null;try{ws.close
 function duelMenu(){
   go2(.12);meter(false);clearInterval(duelTick);
   const pre=new URLSearchParams(location.search).get('room')||'';
-  app.innerHTML=`<div class="space"></div><h1>DU<span>EL</span></h1>
+  app.innerHTML=`<div class="space"></div><h1>DU<span>EL</span></h1>${buddy('wow','Bring a friend. I\'ll referee!',6)}
   <div class="panel home"><p>Two divers, one question. Take turns naming answers, but nobody can repeat one. Run out of time and you lose a life. You have 3.</p>
   <div class="row"><input id="nick" maxlength="14" aria-label="Your nickname" placeholder="your nickname" autocomplete="off" value="${esc(nick())}"></div>
   <div class="row modes"><button id="mk">CREATE ROOM</button></div>
@@ -318,7 +333,7 @@ function duelMenu(){
 }
 function duelJoin(code,name){
   duelCode=code;duel=null;lastRound=0;lastLives='';
-  app.innerHTML=`<div class="panel"><h2>Connecting…</h2></div>`;
+  app.innerHTML=`<div class="panel">${buddy('think','',4)}<h2>Connecting…</h2></div>`;
   let opened=false;
   try{ws=new WebSocket(API.replace(/^http/,'ws')+'/duel/'+code)}catch{duelMsg='Could not connect.';return duelMenu()}
   const mine=ws;
@@ -349,14 +364,14 @@ function duelUpdate(){
   const pl=d.players.map((p,i)=>`<div class="chip${d.phase==='play'&&d.turn===i?' on':''}${p.online?'':' off'}">${esc(p.name)}${i===d.you?' (you)':''}<b>${hearts(p.lives)}</b></div>`).join('');
   if(d.phase==='lobby'){
     const link=location.href.split('?')[0]+'?room='+duelCode;
-    app.innerHTML=`<div class="panel"><small>ROOM CODE</small><div class="big">${duelCode}</div><p>Waiting for your opponent…<br><small>Send them the code or this link.</small></p>
+    app.innerHTML=`<div class="panel"><small>ROOM CODE</small><div class="big">${duelCode}</div>${buddy('think','Waiting for your opponent…',4)}<p><small>Send them the code or this link.</small></p>
     <button id="cp">COPY LINK</button> <button class="alt" id="lv">leave</button></div>`;
     $('cp').onclick=()=>navigator.clipboard.writeText(link).then(()=>$('cp').textContent='copied!',()=>$('cp').textContent=duelCode);
     $('lv').onclick=duelLeave;return;
   }
   if(d.phase==='over'){
     const won=d.winner===d.you;
-    app.innerHTML=`<div class="hud">${pl}</div><div class="panel tier" style="--c:${won?'#ffc857':'#ff6b6b'}"><div class="badge">${won?'YOU WIN':'YOU SANK'}</div>
+    app.innerHTML=`<div class="hud">${pl}</div><div class="panel tier" style="--c:${won?'#ffc857':'#ff6b6b'}">${buddy(won?'star':'sad',won?'You win! Victory ink!':'We\'ll get them next time.',5)}<div class="badge">${won?'YOU WIN':'YOU SANK'}</div>
     <p>${esc(d.players[d.winner].name)} is the last diver standing.</p><button id="rm">REMATCH</button> <button class="alt" id="lv">leave</button></div>`;
     $('rm').onclick=()=>{SFX.click();sendDuel({t:'rematch'})};$('lv').onclick=duelLeave;return;
   }
@@ -375,7 +390,7 @@ function duelUpdate(){
 
 // ---- pixel ocean: drawn small, scaled up ----
 const cv=$('sea'),cx=cv.getContext('2d'),still=matchMedia('(prefers-reduced-motion:reduce)').matches,PX=4;
-let W,H,cam=0,from=0,to=0,t0=0,dur=1,sparks=[];
+let W,H,cam=0,from=0,to=0,t0=0,dur=1,sparks=[],seaMood='idle';
 const rnd=(a,b)=>a+Math.random()*(b-a);
 function size(){W=cv.width=Math.ceil(innerWidth/PX);H=cv.height=Math.ceil(innerHeight/PX)}size();addEventListener('resize',()=>{size();if(still)draw(0)});
 function go2(d,ms=900){from=cam;to=d;t0=performance.now();dur=ms;if(still){cam=d;requestAnimationFrame(()=>draw(0))}}
@@ -384,6 +399,36 @@ const R=(x,y,w,h,c)=>{cx.fillStyle=c;cx.fillRect(x|0,y|0,w,h)};
 function sprite(rows,x,y,pal,flipX,flipY){rows.forEach((row,j)=>[...row].forEach((c,i)=>{if(pal[c])R(x+(flipX?row.length-1-i:i),y+(flipY?rows.length-1-j:j),1,1,pal[c])}))}
 const HEAD=['....oooooo....','..oolloooooo..','.oollooooooooo','.oooooooooooo.','oowwooooowwooo','oowkooooowkooo','oowwooooowwooo','ooooommmooooo.','.oooooooooooo.','..oooooooooo..'];
 const ARMS=[['.oo.oo..oo.oo.','oo..oo..oo..oo','o...o....o...o','oo..oo..oo..oo'],['.oo.oo..oo.oo.','.oo.oo..oo.oo.','..o..o..o..o..','.oo.oo..oo.oo.']];
+// face features painted over the head silhouette: [x, y, rows]
+const FACES={
+  idle:[[2,4,['ww','wk','ww']],[9,4,['ww','wk','ww']],[5,7,['mmm']]],
+  think:[[2,4,['wk','ww','ww']],[9,4,['wk','ww','ww']],[6,7,['mm']]],
+  nervous:[[2,4,['ww','kw','ww']],[9,4,['ww','kw','ww']],[5,7,['m.m','.m.']],[12,1,['t','t']]],
+  happy:[[1,5,['.kk.','k..k']],[8,5,['.kk.','k..k']],[5,7,['m..m','.mm.']],[1,7,['cc']],[11,7,['cc']]],
+  wow:[[1,3,['www','wkw','www']],[9,3,['www','wkw','www']],[6,7,['mm','mm']]],
+  star:[[1,3,['.y.','yyy','.y.']],[9,3,['.y.','yyy','.y.']],[5,7,['m..m','.mm.']],[1,7,['cc']],[11,7,['cc']]],
+  sad:[[2,4,['ww','ww','wk']],[9,4,['ww','ww','wk']],[5,8,['.mm.','m..m']],[2,7,['t']]]
+};
+const OPAL={o:'#e5383b',l:'#ff8f8f',w:'#fff',k:'#17122b',m:'#6e0d1a',c:'#ff7b7b',t:'#7fd8ff',y:'#ffc857'};
+const faces={},faceOf=m=>faces[m]||(faces[m]=(()=>{const r=HEAD.map(x=>x.replace(/[^.l]/g,'o').split(''));
+  for(const [x,y,rows] of FACES[m]||FACES.idle)rows.forEach((row,j)=>[...row].forEach((c,i)=>{if(c!=='.')r[y+j][x+i]=c}));return r.map(a=>a.join(''))})());
+const octoURL={};
+function octoSrc(m,f){const key=m+f;if(octoURL[key])return octoURL[key];
+  const c=document.createElement('canvas');c.width=c.height=14;const g=c.getContext('2d');
+  const put=(rows,y)=>rows.forEach((row,j)=>[...row].forEach((ch,i)=>{if(OPAL[ch]){g.fillStyle=OPAL[ch];g.fillRect(i,y+j,1,1)}}));
+  put(faceOf(m),0);put(ARMS[f],10);return octoURL[key]=c.toDataURL()}
+let octoF=0;
+const octo=(m='idle',sz=5,cls='bob')=>`<img class="octo ${cls}" data-m="${m}" src="${octoSrc(m,0)}" alt="" aria-hidden="true" style="--s:${sz}">`;
+const buddy=(m,line,sz=6)=>`<div class="buddy">${octo(m,sz)}${line?`<p class="say">${line}</p>`:''}</div>`;
+function setMood(img,m,hop){if(!img)return;img.dataset.m=m;img.src=octoSrc(m,octoF);if(hop){img.classList.remove('hop');void img.offsetWidth;img.classList.add('hop')}}
+if(!still)setInterval(()=>{octoF^=1;document.querySelectorAll('img.octo').forEach(i=>i.src=octoSrc(i.dataset.m,octoF))},420);
+const pick=a=>a[Math.random()*a.length|0];
+const moodFor=p=>!p?'sad':p>=88?'star':p>=66?'wow':p>=30?'happy':'idle';
+const SAYS={INFINITE:["I've never even HEARD of that one!","The deepest answer there is!"],ABYSSAL:["That's DEEP.","My ink is shaking."],
+  MYTHIC:["Are you even human?","Whoa, what a deep cut!"],LEGENDARY:["Legendary find!","I didn't think of that one!"],
+  EPIC:["Now we're diving!","Nice and deep!"],RARE:["Ooh, good one.","Not bad at all."],UNCOMMON:["Not bad!","A little deeper next time?"],
+  COMMON:["Everyone says that one.","Safe... but shallow."],MISS:["Glub. Nothing there.","Just bubbles this time."]};
+const HELLO=["Ready to dive?","Skip the first answer that pops into your head!","The rarer the answer, the deeper we go!","I'll hold the flashlight. You find the answers."];
 const FISH=['t...bbbb..','tt.bbbbbk.','ttbbbbbbbb','tt.bbbbbb.','t...bbbb..'];
 const fish=[...Array(9)].map((_,i)=>({x:Math.random(),y:Math.random(),v:rnd(.0004,.0014)*(i%2?1:-1),c:['#ffc857','#4fd6b8','#ff8a65','#b8e986'][i%4]}));
 const bubbles=[...Array(30)].map(()=>({x:Math.random(),y:Math.random(),v:rnd(.001,.003),s:Math.random()<.2?2:1}));
@@ -413,10 +458,12 @@ function draw(t){
       for(let i=0;i<7;i++)R(x+20+i*7,y+7+(i%2)*6,2,2,'#ffe29a');}}
   // our octopus: head-down while diving
   const down=speed>.0008, ox=W/2-7+Math.sin(t/900)*4, oy=H*.52+Math.sin(t/500)*2+(down?5:0), arms=ARMS[(t/(down?110:380)|0)%2];
-  if(cam>.5){cx.fillStyle='#ffc85718';cx.beginPath();cx.arc(ox+7,oy+7,22,0,7);cx.fill()}
-  const pal={o:'#ff7a8a',l:'#ffc2c9',w:'#fff',k:'#17122b',m:'#8c2f45'};
-  sprite(down?[...arms].reverse():HEAD,ox,oy,pal,false,false);
-  sprite(down?HEAD:arms,ox,oy+(down?4:10),pal,false,down);
+  if(!app.querySelector('.octo')){
+    if(cam>.5){cx.fillStyle='#ffc85718';cx.beginPath();cx.arc(ox+7,oy+7,22,0,7);cx.fill()}
+    const head=faceOf(seaMood);
+    sprite(down?[...arms].reverse():head,ox,oy,OPAL,false,false);
+    sprite(down?head:arms,ox,oy+(down?4:10),OPAL,false,down);
+  }
   for(const p of sparks){p.x+=p.vx;p.y+=p.vy;p.life-=.018;if(p.life>0)R(p.x,p.y,2,2,p.color||(p.life>.5?'#ffc857':'#bff5e6'))}
   sparks=sparks.filter(p=>p.life>0);
   if(!still)requestAnimationFrame(draw);
@@ -441,6 +488,8 @@ if(API){
   applyExtra(store.get('dc-extra',null));
   fetch(API+'/answers.json').then(r=>r.ok?r.json():null).then(j=>{if(j){applyExtra(j);store.set('dc-extra',j)}}).catch(()=>{});
 }
+{const i=document.getElementById('menuocto');i.dataset.m='happy';i.src=octoSrc('happy',0);
+  const l=document.createElement('link');l.rel='icon';l.href=octoSrc('happy',0);document.head.appendChild(l)}
 home();if(API&&new URLSearchParams(location.search).get('room')&&'WebSocket' in window)duelMenu();requestAnimationFrame(draw);
 </script><script>
 {const B=document.body,bg=document.getElementById('burger'),set=o=>{B.classList.toggle('menu',o);bg.setAttribute('aria-expanded',o)};
