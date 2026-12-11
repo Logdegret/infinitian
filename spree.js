@@ -71,12 +71,12 @@ body:has(#spree) #pstrip{display:none!important}
     const r = match(cat, text);
     if (r && !r.hint) { say(''); box.value = ''; return act.answer(r.name) }
     if (!r) {
-      report(cat, text); say('Not on our list… asking the judge.'); pend = true;
+      say('Not on our list… asking the judge.'); pend = true;
       const j = await judge(cat, text); pend = false;
       if (!s || s.seed !== seed || !myTurn()) return;
       if (j) { say(''); box.value = ''; return act.answer(j.name) }
     }
-    say(r ? 'So close! Check your spelling.' : 'The judge says no. Try another!');
+    say(r ? 'So close! Check your spelling.' : judgeBusy ? 'The judge is busy right now. Try another!' : 'The judge says no. Try another!');
     SFX.wrong(); box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake'); box.select();
   }
   function dup() { say('Already used! Try another.'); SFX.wrong() }

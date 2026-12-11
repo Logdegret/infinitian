@@ -46,7 +46,7 @@ export default {
       return new Response(body, { headers: { ...cors, 'content-type': 'application/json', 'cache-control': 'public, max-age=300' } });
     }
     if (req.method === 'POST' && url.pathname === '/miss') return miss(req, env, cors);
-    if (req.method === 'POST' && url.pathname === '/check') return check(req, env, cors);
+    if (req.method === 'POST' && url.pathname === '/check') return check(req, env, cors).catch(() => new Response(null, { status: 503, headers: cors }));
     if (req.method === 'POST' && url.pathname === '/daily') return daily(req, env, cors);
     if (req.method === 'GET' && url.pathname === '/lobbies') {
       const r = await env.LOBBY.get(env.LOBBY.idFromName('index')).fetch('https://lobby/');
@@ -123,17 +123,16 @@ async function check(req, env, cors) {
   if (!env.OPENROUTER_API_KEY) return out(null, 503);
   const day = 'live:' + nyDay(now), used = +(await env.KV.get(day)) || 0;
   if (used >= (+env.LIVE_MAX || LIVE_PER_DAY)) return out(null, 503);          // out of checks today: the nightly check still sees it
-  await env.KV.put(day, String(used + 1), { expirationTtl: 2 * 86400 });
+  try { await env.KV.put(day, String(used + 1), { expirationTtl: 2 * 86400 }) } catch { return out(null, 503) }   // storage full for today
 
   let v;
   try { v = (await ask(env, [{ id: 0, category: c, answer: a }], LIVE, 8000)).find(x => x && x.id === 0) } catch { return out(null, 503) }
   if (!v || typeof v.valid !== 'boolean') return out(null, 503);
   // unknown answers are never the obvious ones, so a "yes" scores 45 to 95 by how obscure the judge thinks it is
   const res = v.valid && clean(v.name) ? { valid: true, name: v.name, p: Math.round(45 + Math.min(100, Math.max(0, Number(v.obscurity) || 50)) / 2) } : { valid: false };
-  await env.KV.put(key, JSON.stringify(res), { expirationTtl: 90 * 86400 });
+  await env.KV.put(key, JSON.stringify(res), { expirationTtl: 90 * 86400 }).catch(() => {});
   if (res.valid) {
-    await addApproved(env, c, [res.name, ...(Array.isArray(v.aliases) ? v.aliases.filter(clean) : []), a], res.p);
-    await env.KV.put(`m:${c}|${norm(a)}`, JSON.stringify({ a, voters: [voter], status: 'approved' }), { expirationTtl: 90 * 86400 });
+    await addApproved(env, c, [res.name, ...(Array.isArray(v.aliases) ? v.aliases.filter(clean) : []), a], res.p).catch(() => {});
   }
   return out(res);
 }

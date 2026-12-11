@@ -267,11 +267,11 @@ function ask(){
   let pend=null;const mine=round;
   const submit=async()=>{audio();if(pend)return;const r=match(cat,box.value);
     if(r&&!r.hint)return finish(r);
-    if(!r){const text=box.value;report(cat,text);msg.textContent='Not on our list… asking the judge.';box.readOnly=true;pend=judge(cat,text);const j=await pend;pend=null;box.readOnly=false;
+    if(!r){const text=box.value;msg.textContent='Not on our list… asking the judge.';box.readOnly=true;pend=judge(cat,text);const j=await pend;pend=null;box.readOnly=false;
       if(!live||round!==mine)return;
       if(j)return finish(j);
       if(Date.now()>=end)return finish(null)}
-    msg.textContent=r?'So close! Check your spelling.':'The judge says no. Try another!';
+    msg.textContent=r?'So close! Check your spelling.':judgeBusy?'The judge is busy right now. Try another!':'The judge says no. Try another!';
     setMood(qo,r?'wow':'sad',true);clearTimeout(back);back=setTimeout(calm,1100);
     SFX.wrong();box.classList.remove('shake');void box.offsetWidth;box.classList.add('shake');box.select()};
   $('sub').onclick=submit;box.onkeydown=e=>{if(e.key==='Enter'&&!e.repeat){e.preventDefault();submit()}};
@@ -470,17 +470,19 @@ function report(cat,text){
 }
 // answers that aren't on the list go to the judge: an AI checks them, and a "yes" scores in the middle-to-rare range
 const JAPI=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?'http://localhost:8787':API,judged=store.get('dc-judged',{});
+let judgeBusy=false;
 async function judge(cat,text){
+  judgeBusy=false;
   const a=text.trim().replace(/\s+/g,' '),k=cat+'|'+a.toLowerCase();
   if(!JAPI||a.length<2||a.length>40||!OK.test(a))return null;
   if(k in judged)return judged[k];
   let res=null;
   try{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),9000);
     const r=await fetch(JAPI+'/check',{method:'POST',signal:ac.signal,headers:{'content-type':'text/plain'},body:JSON.stringify({c:cat,a})});clearTimeout(t);
-    if(r.status!==200)return null;   // busy or out of checks today: try again later
+    if(r.status!==200){judgeBusy=true;report(cat,text);return null}   // busy or out of checks today: the nightly check gets it instead
     const j=await r.json();
     if(j.valid&&typeof j.name==='string'&&Number.isFinite(j.p))res={name:title(j.name.replace(/[^\p{L}\p{N} '’.&-]/gu,'').slice(0,40)),pts:Math.min(95,Math.max(40,Math.round(j.p)))}
-  }catch{return null}
+  }catch{judgeBusy=true;report(cat,text);return null}
   if(res){(EXTRA[cat]||(EXTRA[cat]=[])).push({n:res.name.toLowerCase(),p:res.pts})}
   judged[k]=res;const ks=Object.keys(judged);if(ks.length>300)delete judged[ks[0]];store.set('dc-judged',judged);
   return res;
