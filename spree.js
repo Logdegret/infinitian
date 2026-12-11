@@ -13,7 +13,7 @@ const Spree = (() => {
   let s = null, act = {}, seen = -1, lastSeed = null, mineBefore = false, raf = 0, sec = 0, actors = [], bits = [], boat = null, shout = { t: -9e9 }, catchNow = null, before = 0, tall = 0;
   const el = id => document.getElementById(id), me = () => s && s.players[s.you];
   // only show other players' answers that are on our own list, so nobody can use answers as a chat
-  const known = name => { const r = match(duelCat(s.seed), name); return r && !r.hint ? r.name : null };
+  const known = name => { const r = match(duelCat(s.seed), name); return r && !r.hint ? r.name : (judged[duelCat(s.seed) + '|' + name.toLowerCase()] || {}).name || null };
 
   const css = document.createElement('style');
   css.textContent = `
@@ -63,14 +63,20 @@ body:has(#spree) #pstrip{display:none!important}
   }
   const myTurn = () => !!s && s.phase === 'play' && s.turn === s.you && me().lives > 0;
   function say(m) { const e = el('msg'); if (e) e.textContent = m }
-  function go() {
+  let pend = false;
+  async function go() {
     audio();
-    const box = el('a'), text = box.value, cat = duelCat(s.seed);
-    if (!text.trim() || !myTurn()) return;
+    const box = el('a'), text = box.value, cat = duelCat(s.seed), seed = s.seed;
+    if (!text.trim() || !myTurn() || pend) return;
     const r = match(cat, text);
-    if (!r) report(cat, text);
     if (r && !r.hint) { say(''); box.value = ''; return act.answer(r.name) }
-    say(r ? 'So close! Check your spelling.' : 'Not on the list. Try another!');
+    if (!r) {
+      report(cat, text); say('Not on our list… asking the judge.'); pend = true;
+      const j = await judge(cat, text); pend = false;
+      if (!s || s.seed !== seed || !myTurn()) return;
+      if (j) { say(''); box.value = ''; return act.answer(j.name) }
+    }
+    say(r ? 'So close! Check your spelling.' : 'The judge says no. Try another!');
     SFX.wrong(); box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake'); box.select();
   }
   function dup() { say('Already used! Try another.'); SFX.wrong() }

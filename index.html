@@ -129,10 +129,13 @@ function match(cat,text){
   const short=text.trim().replace(/^(lake|mount|mt|river|lough|loch|king|queen)\s+/i,'').replace(/\s+(pepper|cheese|bread|shark|tree|cloud|dance|dancing|pasta|national park|ocean|sea|desert|river|lake|mountain|island|city|cake|pie|tea|coffee|soda|candy|cereal|sandwich|movie|film|musical|language|dog|cat|bird|fish|flower|nut|pizza|sushi|dish|soup|sauce|shoe|whale|dolphin|mushroom|airlines|airways|day)s?$/i,'');
   return short===text.trim()?null:find(cat,short);
 }
+// position in the list (0 = most common) -> points. Most answers land in the middle tiers.
+const CURVE=[[0,10],[.06,30],[.25,50],[.55,66],[.8,78],[.93,88],[.985,95],[1,100]];
+function curve(x){for(let k=1;k<CURVE.length;k++){const [a,p]=CURVE[k-1],[b,q]=CURVE[k];if(x<=b)return Math.round(p+(q-p)*(x-a)/(b-a))}return 100}
 function find(cat,text){
   const g=squash(norm(text).replace(/^(a|an) /,'')); if(!g)return null;
   const n=DATA[cat].length;
-  const list=DATA[cat].map((e,i)=>({names:e.split('='),pts:10+Math.round(90*(i/(n-1))**.8)})).concat((EXTRA[cat]||[]).map(x=>({names:x.n.split('='),pts:x.p})));
+  const list=DATA[cat].map((e,i)=>({names:e.split('='),pts:curve(i/(n-1))})).concat((EXTRA[cat]||[]).map(x=>({names:x.n.split('='),pts:x.p})));
   const done=(x,fixed)=>({name:title(x.names[0]),pts:x.pts,fixed:fixed?text.trim():''});
   const one=w=>w.replace(/ies$/,'y').replace(/s$/,'');
   const exact=list.find(x=>x.names.some(m=>squash(m)===g))||(g.length>3&&list.find(x=>x.names.some(m=>one(squash(m))===one(g))));
@@ -261,9 +264,14 @@ function ask(){
   <div id="msg" aria-live="polite"></div><small id="t">${SECS}s left</small><button class="alt" id="skip">skip</button></div>`;
   const box=$('a'),msg=$('msg'),qo=app.querySelector('.qspace .octo');box.focus();
   let low=false,back;const calm=()=>setMood(qo,low?'nervous':'think');
-  const submit=()=>{audio();const r=match(cat,box.value);if(!r)report(cat,box.value);
+  let pend=null;const mine=round;
+  const submit=async()=>{audio();if(pend)return;const r=match(cat,box.value);
     if(r&&!r.hint)return finish(r);
-    msg.textContent=r?'So close! Check your spelling.':'Not on the list. Try another!';
+    if(!r){const text=box.value;report(cat,text);msg.textContent='Not on our list… asking the judge.';box.readOnly=true;pend=judge(cat,text);const j=await pend;pend=null;box.readOnly=false;
+      if(!live||round!==mine)return;
+      if(j)return finish(j);
+      if(Date.now()>=end)return finish(null)}
+    msg.textContent=r?'So close! Check your spelling.':'The judge says no. Try another!';
     setMood(qo,r?'wow':'sad',true);clearTimeout(back);back=setTimeout(calm,1100);
     SFX.wrong();box.classList.remove('shake');void box.offsetWidth;box.classList.add('shake');box.select()};
   $('sub').onclick=submit;box.onkeydown=e=>{if(e.key==='Enter'&&!e.repeat){e.preventDefault();submit()}};
@@ -271,7 +279,7 @@ function ask(){
   let beep=6;
   timer=setInterval(()=>{const left=Math.max(0,end-Date.now()),fill=$('fill');fill.style.width=left/SECS/10+'%';fill.classList.toggle('low',left<7000);if(left<7000&&!low){low=true;calm()}$('t').textContent=Math.ceil(left/1000)+'s left';
     const s=Math.ceil(left/1000);if(s>0&&s<beep){beep=s;SFX.tick()}
-    if(!left){const r=match(cat,box.value);if(!r)report(cat,box.value);finish(r&&!r.hint?r:null)}},100);
+    if(!left&&!pend){const r=match(cat,box.value);if(!r)report(cat,box.value);finish(r&&!r.hint?r:null)}},100);
 }
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function finish(r){
@@ -459,6 +467,23 @@ function report(cat,text){
   if(a.length<2||a.length>40||!OK.test(a)||sent.has(k))return;
   sent.add(k);store.set('dc-sent',[...sent].slice(-300));
   try{fetch(API+'/miss',{method:'POST',keepalive:true,headers:{'content-type':'text/plain'},body:JSON.stringify({c:cat,a})}).catch(()=>{})}catch{}
+}
+// answers that aren't on the list go to the judge: an AI checks them, and a "yes" scores in the middle-to-rare range
+const JAPI=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?'http://localhost:8787':API,judged=store.get('dc-judged',{});
+async function judge(cat,text){
+  const a=text.trim().replace(/\s+/g,' '),k=cat+'|'+a.toLowerCase();
+  if(!JAPI||a.length<2||a.length>40||!OK.test(a))return null;
+  if(k in judged)return judged[k];
+  let res=null;
+  try{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),9000);
+    const r=await fetch(JAPI+'/check',{method:'POST',signal:ac.signal,headers:{'content-type':'text/plain'},body:JSON.stringify({c:cat,a})});clearTimeout(t);
+    if(r.status!==200)return null;   // busy or out of checks today: try again later
+    const j=await r.json();
+    if(j.valid&&typeof j.name==='string'&&Number.isFinite(j.p))res={name:title(j.name.replace(/[^\p{L}\p{N} '’.&-]/gu,'').slice(0,40)),pts:Math.min(95,Math.max(40,Math.round(j.p)))}
+  }catch{return null}
+  if(res){(EXTRA[cat]||(EXTRA[cat]=[])).push({n:res.name.toLowerCase(),p:res.pts})}
+  judged[k]=res;const ks=Object.keys(judged);if(ks.length>300)delete judged[ks[0]];store.set('dc-judged',judged);
+  return res;
 }
 function applyExtra(j){
   if(!j||typeof j!=='object')return;
