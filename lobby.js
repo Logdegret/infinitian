@@ -3,9 +3,10 @@
 //   play({seed, round, rounds, left, submit}) - show one round; call submit(points, label, [lat,lon]) once
 //   stop(players, you)                        - the round is over: freeze it
 //   home()                                    - back to the normal game
+// A page with two lobby games also passes modes:['dive','spree'] and turn(state, answer), which runs Fishing Spree.
 const Lobby = (() => {
   const API = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://localhost:8787' : 'https://deepcut-answers.logankao99.workers.dev';
-  const GAMES = { dive: ['Infinitian', 'index.html', '7 questions, rarest answers win'], geo: ['Geo Dive', 'geo.html', '5 places, closest pins win'], wordle: ['Infinite Wordle', 'wordle.html', '3 words, fewest guesses win'] };
+  const GAMES = { dive: ['Infinitian', 'index.html', '7 questions, rarest answers win'], spree: ['Fishing Spree', 'index.html', 'take turns naming answers with no repeats. Too slow and the hook gets you'], geo: ['Geo Dive', 'geo.html', '5 places, closest pins win'], wordle: ['Infinite Wordle', 'wordle.html', '3 words, fewest guesses win'] };
   const MEDAL = ['🥇', '🥈', '🥉'];
   let cfg, ws, st = null, code = '', leaving = false, tries = 0, note = '', poll, shown = '', ends = 0, autoEnds = 0, lastPhase = '', wantPub = true;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -37,12 +38,14 @@ const Lobby = (() => {
 #pstrip{position:fixed;z-index:14;top:8px;left:58px;right:8px;height:38px;display:none;align-items:center;justify-content:space-between;gap:8px;padding:0 10px;background:#0b2a30;border:2px solid #4fd6b8;color:#eafff8;font-size:.95rem;white-space:nowrap;overflow:hidden}
 body.inparty #pstrip{display:flex}body.inparty #app{padding-top:58px}
 #pstrip b{color:#ffc857}#pstrip button{font:inherit;font-size:.9rem;background:none;border:0;box-shadow:none;color:#9fcfc4;padding:4px;cursor:pointer;text-decoration:underline}
+#party .md{display:flex;gap:4px;justify-content:center;margin:0 0 8px}#party .md button{flex:1;font-size:.95rem;padding:8px 6px}
 #mute{z-index:5}`;
   document.head.appendChild(css);
   const box = document.createElement('div'), strip = document.createElement('div');
   box.id = 'party'; strip.id = 'pstrip'; document.body.append(box, strip);
   const $$ = id => box.querySelector('#' + id);
   const mode = m => { box.className = m; document.body.classList.toggle('inparty', !!st && st.phase !== 'lobby' && st.phase !== 'over') };
+  const has = g => g === cfg.game || (cfg.modes || []).includes(g);
   const secs = t => Math.max(0, Math.ceil((t - Date.now()) / 1000));
   setInterval(() => { const a = document.querySelectorAll('[data-left]'); a.forEach(e => e.textContent = secs(e.dataset.left === 'auto' ? autoEnds : ends)) }, 250);
 
@@ -51,6 +54,7 @@ body.inparty #pstrip{display:flex}body.inparty #app{padding-top:58px}
   function menu() {
     st = null; code = ''; shown = 'menu'; mode('full');
     box.innerHTML = `<div class="pb">${face('wow', 'Who wants to dive together?')}<h2>LOBBIES</h2>
+      ${cfg.modes ? `<div class="md">${cfg.modes.map(g => `<button data-m="${g}" class="${g === cfg.game ? '' : 'alt'}" aria-pressed="${g === cfg.game}">${g === 'dive' ? 'CLASSIC DIVE' : GAMES[g][0].toUpperCase()}</button>`).join('')}</div>` : ''}
       <p><small>${GAMES[cfg.game][0]}: ${GAMES[cfg.game][2]}. Up to 8 players.</small></p>
       <p><input id="pn" maxlength="14" aria-label="Your nickname" placeholder="nickname" autocomplete="off" value="${esc(get('dc-nick', ''))}"></p>
       <p><small>Other players see your nickname, so don't use your real name.</small></p>
@@ -59,6 +63,7 @@ body.inparty #pstrip{display:flex}body.inparty #app{padding-top:58px}
       <p id="pmsg" role="status" style="color:#ffc857">${esc(note)}</p></div>
       <div class="pb"><h2>OPEN NOW</h2><ul id="pl"><li><small>Looking for lobbies…</small></li></ul></div><button id="pb" class="alt">BACK</button>`;
     note = '';
+    box.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { saveNick(true); cfg.game = b.dataset.m; menu() });
     $$('pq').onclick = async () => {
       const r = (await fetchRooms() || []).filter(x => x.game === cfg.game && x.n < x.max).sort((a, b) => (a.phase !== 'lobby') - (b.phase !== 'lobby') || b.n - a.n)[0];
       r ? join(r.code) : make(true);
@@ -73,10 +78,10 @@ body.inparty #pstrip{display:flex}body.inparty #app{padding-top:58px}
   async function refresh() {
     const r = await fetchRooms(), ul = $$('pl'); if (!ul) return;
     if (!r) { ul.innerHTML = '<li><small>Could not reach the lobby server. Trying again…</small></li>'; return }
-    ul.innerHTML = r.filter(x => GAMES[x.game]).sort((a, b) => (b.game === cfg.game) - (a.game === cfg.game)).map(x => `<li><span>${esc(GAMES[x.game][0])} <small>${esc(x.host)}'s lobby · ${x.n}/${x.max} · ${x.phase === 'lobby' ? 'waiting' : 'playing'}</small></span><button class="alt" data-c="${esc(x.code)}" data-g="${x.game}" ${x.n >= x.max ? 'disabled' : ''}>${x.n >= x.max ? 'FULL' : 'JOIN'}</button></li>`).join('') || '<li><small>No open lobbies yet. Start one!</small></li>';
-    ul.querySelectorAll('button').forEach(b => b.onclick = () => b.dataset.g === cfg.game ? join(b.dataset.c) : (saveNick(), location.href = url(b.dataset.c, b.dataset.g)));
+    ul.innerHTML = r.filter(x => GAMES[x.game]).sort((a, b) => has(b.game) - has(a.game)).map(x => `<li><span>${esc(GAMES[x.game][0])} <small>${esc(x.host)}'s lobby · ${x.n}/${x.max} · ${x.phase === 'lobby' ? 'waiting' : 'playing'}</small></span><button class="alt" data-c="${esc(x.code)}" data-g="${x.game}" ${x.n >= x.max ? 'disabled' : ''}>${x.n >= x.max ? 'FULL' : 'JOIN'}</button></li>`).join('') || '<li><small>No open lobbies yet. Start one!</small></li>';
+    ul.querySelectorAll('button').forEach(b => b.onclick = () => has(b.dataset.g) ? join(b.dataset.c) : (saveNick(), location.href = url(b.dataset.c, b.dataset.g)));
   }
-  const saveNick = () => { const i = $$('pn'); if (i) put('dc-nick', i.value.trim().slice(0, 14) || 'Diver') };
+  const saveNick = keep => { const i = $$('pn'), v = i && i.value.trim().slice(0, 14); if (i && (v || !keep)) put('dc-nick', v || 'Diver') };
   const make = pub => { wantPub = pub; join(newCode(), true) };
   function close() { clearInterval(poll); st = null; shown = ''; mode(''); box.innerHTML = ''; history.replaceState(null, '', location.pathname); cfg.home() }
 
@@ -92,7 +97,9 @@ body.inparty #pstrip{display:flex}body.inparty #app{padding-top:58px}
     w.onmessage = e => {
       if (w !== ws) return; let m; try { m = JSON.parse(e.data) } catch { return }
       if (m.t === 'no') { leaving = true; if (m.why === 'taken') return make(wantPub); return back({ full: 'That lobby is full.', none: 'That lobby has closed.' }[m.why] || 'Could not join.') }
+      if (m.t === 'dup') { cfg.dup && cfg.dup(); return }
       if (m.t !== 'state') return;
+      if (m.game !== cfg.game && has(m.game)) cfg.game = m.game;
       if (m.game !== cfg.game) { leaving = true; w.close(); location.href = url(code, m.game); return }
       tries = 0; st = m; ends = Date.now() + m.left; autoEnds = m.auto ? Date.now() + m.auto : 0; render();
     };
@@ -104,7 +111,7 @@ body.inparty #pstrip{display:flex}body.inparty #app{padding-top:58px}
   }
   const send = o => ws && ws.readyState === 1 && ws.send(JSON.stringify(o));
   function drop() { leaving = true; const w = ws; ws = null; try { w && w.close() } catch {} }
-  function back(why) { const playing = st && st.phase === 'play'; drop(); if (playing) cfg.stop([], -1); note = why; menu() }
+  function back(why) { const playing = st && (st.phase === 'play' || st.game === 'spree'); drop(); if (playing) cfg.stop([], -1); note = why; menu() }
   function leave() { back('') }
 
   // ---- screens ----
@@ -125,6 +132,11 @@ body.inparty #pstrip{display:flex}body.inparty #app{padding-top:58px}
       if ($$('ps')) $$('ps').onclick = () => send({ t: 'start' });
       $$('pk').onclick = () => navigator.clipboard.writeText(url(s.code)).then(() => $$('pk').textContent = 'COPIED!', () => $$('pk').textContent = s.code);
       $$('px').onclick = leave; return;
+    }
+    if (s.game === 'spree') {   // plays out entirely in the fishing scene, ending included
+      mode(''); box.innerHTML = ''; shown = key;
+      cfg.turn({ ...s, end: ends }, { answer: name => send({ t: 'ans', name }), again: isHost ? () => send({ t: 'again' }) : null, leave });
+      return;
     }
     if (s.phase === 'play') {
       mode('');

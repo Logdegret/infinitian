@@ -36,3 +36,12 @@ class_name = "LobbyIndex"
 [[migrations]]
 tag = "v2"
 new_sqlite_classes = ["PartyRoom", "LobbyIndex"]
+
+# Daily Dive scores: one small board per day, so players can see how they compare
+[[durable_objects.bindings]]
+name = "DAILY"
+class_name = "DailyBoard"
+
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["DailyBoard"]

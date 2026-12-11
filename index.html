@@ -89,8 +89,20 @@ body.menu #side{transform:none}body.menu #scrim{opacity:1;pointer-events:auto}
 #side a:hover,#side a:focus{border-color:var(--gold);outline:none}
 #side a[aria-current]{border-color:var(--line);background:#4fd6b822}
 #side #close{align-self:flex-end;background:none;border:0;box-shadow:none;color:#9fcfc4;font-size:1.4rem;padding:0 4px}
-#side .blankbtn{margin-top:auto;background:none;border:2px dashed #2c5960;color:#9fcfc4;box-shadow:none;font-size:.95rem;padding:10px 12px;text-align:left}#side .blankbtn:hover,#side .blankbtn:focus{border-color:var(--gold);color:var(--text);outline:none}</style></head><body><button id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="side">&#9776;</button><div id="scrim"></div><nav id="side" aria-label="Games"><button type="button" id="close" aria-label="Close menu">&times;</button><h3><img id="menuocto" class="octo" alt="" style="--s:2">GAMES</h3><a href="index.html" aria-current="page">Infinitian</a><a href="geo.html">Geo Dive</a><a href="wordle.html">Infinite Wordle</a><button type="button" id="blank" class="blankbtn">Open in about:blank</button></nav><canvas id="sea" aria-hidden="true"></canvas><aside id="gauge" aria-hidden="true" hidden></aside><main id="app"></main><button id="mute" type="button"></button><div id="fx" aria-hidden="true"></div>
+#side .blankbtn{margin-top:auto;background:none;border:2px dashed #2c5960;color:#9fcfc4;box-shadow:none;font-size:.95rem;padding:10px 12px;text-align:left}#side .blankbtn:hover,#side .blankbtn:focus{border-color:var(--gold);color:var(--text);outline:none}
+/* daily results */
+.rep{margin:16px 0}.rep h3{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:.95rem;font-weight:400;color:#9fcfc4}.rep h3 i{font-style:normal;font-size:.75rem;opacity:.75}.rep h3:after{content:'';flex:1;border-top:2px dashed #4fd6b855}
+.hill{position:relative;height:120px;margin:22px 14px 0;border-bottom:3px solid var(--line)}.hill svg{position:absolute;inset:0;width:100%;height:100%}
+.you{position:absolute;bottom:0;width:0;border-left:3px solid var(--gold)}.you:before{content:'';position:absolute;left:-8px;top:-6px;width:13px;height:13px;background:var(--gold)}.you b{position:absolute;top:-28px;left:-1px;transform:translateX(-50%);color:var(--gold);font-size:.85rem}
+.ticks{position:relative;height:20px;margin:3px 14px 0;font-size:.7rem;color:#9fcfc4}.ticks span{position:absolute;transform:translateX(-50%)}
+.beat{font-size:1.15rem;margin:8px 0 2px}.beat b{color:var(--gold)}
+.dlog{position:relative;height:210px;margin:20px 6px 34px 46px}.dlog s{position:absolute;left:0;right:0;border-top:2px dashed #4fd6b82e;text-decoration:none}.dlog s em{position:absolute;right:calc(100% + 6px);top:-.7em;font-style:normal;font-size:.7rem;color:#9fcfc4;white-space:nowrap}
+.cols{position:absolute;inset:0;display:flex}.cols div{flex:1;position:relative}.cols u{position:absolute;left:50%;top:0;height:var(--d);border-left:3px solid var(--c);margin-left:-1px;opacity:.6}
+.cols span{position:absolute;left:50%;top:var(--d);transform:translate(-50%,-50%);padding:2px;border:2px solid var(--c);background:var(--ink)}.cols b{position:absolute;left:0;right:0;top:calc(100% + 18px);font-size:.8rem;color:#9fcfc4}
+.crew li{align-items:center;opacity:.6}.crew{list-style:none;padding:0;margin:0}.crew b{width:4.4em;flex:none}.crew span{flex:1;font-size:.95rem}.crew strong{color:var(--c)}.crew li.me{opacity:1;background:#4fd6b822;outline:2px solid var(--c)}
+</style></head><body><button id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="side">&#9776;</button><div id="scrim"></div><nav id="side" aria-label="Games"><button type="button" id="close" aria-label="Close menu">&times;</button><h3><img id="menuocto" class="octo" alt="" style="--s:2">GAMES</h3><a href="index.html" aria-current="page">Infinitian</a><a href="geo.html">Geo Dive</a><a href="wordle.html">Infinite Wordle</a><button type="button" id="blank" class="blankbtn">Open in about:blank</button></nav><canvas id="sea" aria-hidden="true"></canvas><aside id="gauge" aria-hidden="true" hidden></aside><main id="app"></main><button id="mute" type="button"></button><div id="fx" aria-hidden="true"></div>
 <script src="lobby.js"></script>
+<script src="spree.js"></script>
 <script>
 const API='https://deepcut-answers.logankao99.workers.dev', /* <- paste your Worker URL here, e.g. https://deepcut-answers.yourname.workers.dev (empty = feature off) */
   EXTRA={};
@@ -210,7 +222,7 @@ function home(){
   <div class="row modes">${'WebSocket' in window?'<button id="lobbies" class="alt2">LOBBIES</button>':''}<button id="stats" class="alt2">STATS</button><button id="daily" class="alt2">${dd?'DAILY: '+dd.total+' m':'DAILY DIVE'}</button>${API&&'WebSocket' in window?'<button id="duel" class="alt2">DUEL</button>':''}</div>
   <p><small>Best run: ${store.get('dc-best',0)} m · Runs: ${store.get('dc-games',0)}</small></p>${API?"<small>Answers we don't know are sent anonymously so the list can grow.</small>":""}</div><div class="space"></div>`;
   $('go').onclick=()=>start(false);
-  $('daily').onclick=()=>{if(dd){isDaily=true;total=dd.total;log=dd.log;results(true)}else start(true)};
+  $('daily').onclick=()=>{if(dd){isDaily=true;dayKey=dd.key;total=dd.total;log=dd.log;results(true)}else start(true)};
   if($('duel'))$('duel').onclick=duelMenu;
   $('stats').onclick=statsScreen;if($('lobbies'))$('lobbies').onclick=()=>Lobby.open();
 }
@@ -225,10 +237,11 @@ function rng(seed){let a=[...seed].reduce((h,c)=>Math.imul(h^c.charCodeAt(0),167
   return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function dailyPrompts(key){const r=rng('deepcut'+key),c=Object.keys(DATA).slice(0,key<'2026-12-12'?118:undefined).sort();
   for(let i=c.length-1;i>0;i--){const j=r()*(i+1)|0;[c[i],c[j]]=[c[j],c[i]]}return c.slice(0,ROUNDS)}
+let dayKey='';
 function start(daily){
   if(diving)return;
   isDaily=!!daily;
-  if(isDaily){prompts=dailyPrompts(dailyKey())}
+  if(isDaily){dayKey=dailyKey();prompts=dailyPrompts(dayKey)}
   else{
     let used=store.get('dc-used',[]).filter(c=>DATA[c]);
     let pool=Object.keys(DATA).filter(c=>!used.includes(c));
@@ -277,22 +290,55 @@ function finish(r){
 function results(saved){
   let record=false,old=store.get('dc-best',0);
   if(!saved){
-    bump(x=>{x.runs=x.runs.concat({t:total,d:isDaily?1:0}).slice(-30);if(isDaily)x.dailies=x.dailies.concat(dailyKey()).slice(-60)});
-    if(isDaily)store.set('dc-daily',{key:dailyKey(),total,log});
+    bump(x=>{x.runs=x.runs.concat({t:total,d:isDaily?1:0}).slice(-30);if(isDaily)x.dailies=x.dailies.concat(dayKey).slice(-60)});
+    if(isDaily)store.set('dc-daily',{key:dayKey,total,log});
     else{record=total>old;store.set('dc-best',Math.max(total,old));store.set('dc-games',store.get('dc-games',0)+1)}
   }
-  const label=isDaily?'DAILY DIVE · '+dailyKey():record?'NEW BEST RUN!':'RUN OVER · BEST '+old+' m';
-  const share=`🐙 Infinitian ${isDaily?'Daily '+dailyKey():'run'}: ${total} m\n`+log.map(l=>['🌟','🟨','🟥','🟧','🟪','🟦','🟩','⬜','⬛'][TIERS.indexOf(tier(l.pts))]).join('')+'\n'+location.href.split('?')[0];
+  const label=isDaily?'DAILY DIVE COMPLETE · '+dayKey:record?'NEW BEST RUN!':'RUN OVER · BEST '+old+' m';
+  const share=`🐙 Infinitian ${isDaily?'Daily '+dayKey:'run'}: ${total} m\n`+log.map(l=>['🌟','🟨','🟥','🟧','🟪','🟦','🟩','⬜','⬛'][TIERS.indexOf(tier(l.pts))]).join('')+'\n'+location.href.split('?')[0];
   const avg=total/ROUNDS,said=isDaily?(saved?'Come back tomorrow for a new Daily Dive!':'Same questions for everyone today. Compare with your friends!')
     :record?'New best dive! I knew you had it in you.':avg>=66?'What a dive!':avg>=40?'Nice run. Again?':'Shallow waters today. One more?';
   app.innerHTML=`<div class="panel">${buddy(record||avg>=66?'star':avg>=40?'happy':avg>=20?'idle':'sad',said,5)}<small>${label}</small><div class="big">${total} m</div>
-  <ul>${log.map(l=>`<li style="--c:${tier(l.pts)[2]}"><div><small>${l.cat} · ${tier(l.pts)[1]}</small>${esc(l.name)}</div><b>${l.pts} m</b></li>`).join('')}</ul>
+  ${isDaily?dailyReport():''}<ul>${log.map(l=>`<li style="--c:${tier(l.pts)[2]}"><div><small>${l.cat} · ${tier(l.pts)[1]}</small>${esc(l.name)}</div><b>${l.pts} m</b></li>`).join('')}</ul>
   <button id="again">${isDaily?'HOME':'NEW RUN'}</button> <button class="alt" id="sh">copy result</button></div>`;
   if(!saved){if(record)burst(90);SFX.end(record)}
+  app.scrollTop=0;if(isDaily)dailyCurve(dayKey,total,log);
   meter();const sh=$('sh');$('again').onclick=()=>isDaily?home():start(false);
   sh.onclick=()=>navigator.clipboard.writeText(share).then(()=>sh.textContent='copied!',()=>sh.textContent='copy failed');
 }
 
+
+// ---- end of the Daily Dive: how you did next to everyone else, dive by dive ----
+const CREW=[[450,'ABYSS WALKER','Even the anglerfish asked for directions.','#ffc857'],[350,'TRENCH SCOUT','No sunlight down here. You packed a flashlight.','#c58bff'],
+  [250,'WRECK HUNTER','Past the reef and into the good stuff.','#ff9f43'],[150,'REEF RUNNER','Lovely fish. Everyone else saw them too.','#4db8ff'],[0,'TIDE POOLER','Your ankles are wet. It\'s a start!','#c9d4d2']];
+const crewOf=t=>CREW.find(c=>t>=c[0]);
+function dailyReport(){
+  const mine=crewOf(total);
+  return `<section class="rep"><h3>TODAY'S DIVERS</h3><div id="curve"><small>Checking how everyone else did…</small></div></section>
+  <section class="rep"><h3>DIVE LOG <i>deeper = rarer</i></h3>
+  <div class="dlog" role="img" aria-label="${log.map((l,i)=>`Question ${i+1}: ${l.pts} metres`).join(', ')}">${[0,25,50,75,100].map(d=>`<s style="top:${d}%"><em>${d} m</em></s>`).join('')}
+  <div class="cols">${log.map((l,i)=>`<div style="--c:${tier(l.pts)[2]};--d:${l.pts}%"><u></u><span>${octo(l.pts>=88?'star':l.pts>=50?'happy':l.pts?'idle':'sad',2,'')}</span><b>${i+1}</b></div>`).join('')}</div></div></section>
+  <section class="rep"><h3>CREW RANK</h3><ol class="crew">${CREW.slice().reverse().map(c=>`<li class="${c===mine?'me':''}" style="--c:${c[3]}"${c===mine?' aria-current="true"':''}><b>${c[0]}${c[0]===450?'+':'–'+(CREW[CREW.indexOf(c)-1][0]-1)}</b><span><strong>${c[1]}</strong> ${c[2]}</span></li>`).join('')}</ol></section>
+  <section class="rep"><h3>YOUR ANSWERS</h3></section>`;
+}
+async function dailyCurve(day,score,dives){
+  const API2=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?'http://localhost:8787':API;
+  let me=store.get('dc-did','');
+  if(!/^[a-z0-9]{12,40}$/.test(me)){me=[...crypto.getRandomValues(new Uint8Array(10))].map(b=>b.toString(16).padStart(2,'0')).join('');store.set('dc-did',me)}
+  let d=null;
+  try{const r=await fetch(API2+'/daily',{method:'POST',body:JSON.stringify({day,id:me,pts:dives.map(l=>l.pts)})});if(r.ok)d=await r.json()}catch{}
+  const box=$('curve');if(!box)return; // they already left this screen
+  if(!d){box.innerHTML="<small>Couldn't reach the scoreboard, so there's no comparison right now.</small>";return}
+  const others=d.n-1;
+  if(others<5){box.innerHTML=`<small>${others?`Only ${others} other diver${others>1?'s have':' has'} finished today.`:"You're the first diver to finish today!"} Come back later to see how you compare.</small>`;return}
+  // a smooth hill drawn from everyone's real scores
+  const at=x=>d.hist.reduce((s,c,i)=>s+c*Math.exp(-(((x-Math.min(700,i*10+5))/38)**2)/2),0);
+  const pts=[...Array(141)].map((_,i)=>[i*5,at(i*5)]),top=Math.max(...pts.map(p=>p[1])),y=v=>100-v/top*88;
+  const line=pts.map(p=>p[0]+' '+y(p[1]).toFixed(1)).join('L'),yy=y(at(score)),pct=Math.round(d.below/others*100);
+  box.innerHTML=`<div class="hill" role="img" aria-label="Today's scores from 0 to 700. You scored ${score}."><svg viewBox="0 0 700 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 100L${line}L700 100Z" fill="var(--line)" opacity=".28"/><path d="M${line}" fill="none" stroke="var(--line)" stroke-width="3" vector-effect="non-scaling-stroke"/></svg>
+  <div class="you" style="left:${score/7}%;top:${yy}%"><b>YOU</b></div></div><div class="ticks">${[0,100,200,300,400,500,600,700].map(n=>`<span style="left:${n/7}%">${n}</span>`).join('')}</div>
+  <p class="beat">${pct?`Deeper than <b>${pct>99&&d.below<others?99:pct}%</b> of today's divers!`:'Everyone starts somewhere. Dive again tomorrow!'}</p><small>${d.n.toLocaleString()} divers so far today</small>`;
+}
 
 function statsScreen(){
   go2(.12);meter(false);
@@ -320,15 +366,14 @@ function partyPlay(o){
   party=o;round=o.round;prompts=Lobby.draw(Object.keys(DATA).sort(),o.seed,ROUNDS);ask();
 }
 // ---- duel: two players, 3 lives, take turns, nobody may repeat an answer ----
-let lastPhase='',ws,duel=null,duelEnd=0,duelTick,duelCode='',duelMsg='',lastRound=0,lastLives='';
+let lastPhase='',ws,duel=null,duelEnd=0,duelCode='',duelMsg='',lastRound=0,duelN=0,duelKey='';
 const pid=(()=>{let v='';try{v=sessionStorage.getItem('dc-pid')}catch{}if(!v){v=[...crypto.getRandomValues(new Uint8Array(10))].map(x=>(x%36).toString(36)).join('');try{sessionStorage.setItem('dc-pid',v)}catch{}}return v})();
 const nick=()=>store.get('dc-nick','');
 const duelCat=seed=>{const c=Object.keys(DATA).sort(),r=rng('duel'+seed);return c[r()*c.length|0]};
 const newCode=()=>[...Array(4)].map(()=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.random()*24|0]).join('');
-const hearts=n=>'♥'.repeat(Math.max(0,n))+'<span class="gone">'+'♥'.repeat(3-Math.max(0,n))+'</span>';
-function duelLeave(){clearInterval(duelTick);if(ws){ws.onclose=null;try{ws.close()}catch{}}ws=null;duel=null;clearFx();home()}
+function duelLeave(){if(ws){ws.onclose=null;try{ws.close()}catch{}}ws=null;duel=null;clearFx();home()}
 function duelMenu(){
-  go2(.12);meter(false);clearInterval(duelTick);
+  go2(.12);meter(false);
   const pre=new URLSearchParams(location.search).get('room')||'';
   app.innerHTML=`<div class="space"></div><h1>DU<span>EL</span></h1>${buddy('wow','Bring a friend. I\'ll referee!',6)}
   <div class="panel home"><p>Two divers, one question. Take turns naming answers, but nobody can repeat one. Run out of time and you lose a life. You have 3.</p>
@@ -345,7 +390,7 @@ function duelMenu(){
   $('back').onclick=()=>{history.replaceState(null,'',location.pathname);home()};
 }
 function duelJoin(code,name){
-  duelCode=code;duel=null;lastRound=0;lastLives='';
+  duelCode=code;duel=null;lastRound=0;
   app.innerHTML=`<div class="panel">${buddy('think','',4)}<h2>Connecting…</h2></div>`;
   let opened=false;
   try{ws=new WebSocket(API.replace(/^http/,'ws')+'/duel/'+code)}catch{duelMsg='Could not connect.';return duelMenu()}
@@ -353,28 +398,21 @@ function duelJoin(code,name){
   mine.onopen=()=>{opened=true;mine.send(JSON.stringify({t:'join',id:pid,name}))};
   mine.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}
     if(m.t==='full'){duelMsg='That room is full or already started.';ws=null;return duelMenu()}
-    if(m.t==='dup'){duelMsg='Already used! Try another.';SFX.wrong();return duelUpdate()}
+    if(m.t==='dup'){duelMsg='Already used! Try another.';return Spree.dup()}
     if(m.t==='state'){duel=m;duelEnd=Date.now()+m.left;duelRender()}};
-  mine.onclose=()=>{if(ws!==mine)return;clearInterval(duelTick);ws=null;duelMsg=opened?'Connection lost.':'Could not reach the server.';duelMenu()};
+  mine.onclose=()=>{if(ws!==mine)return;ws=null;duelMsg=opened?'Connection lost.':'Could not reach the server.';duelMenu()};
 }
 const sendDuel=o=>ws&&ws.readyState===1&&ws.send(JSON.stringify(o));
 function duelRender(){
-  const d=duel,mineLeft=d.players[d.you]?.lives,key=d.players.map(p=>p.lives).join();
-  // sounds and effects for state changes
+  const d=duel;
   if(d.round!==lastRound&&d.phase==='play'){if(lastRound)SFX.splash();duelMsg=''}
-  if(lastLives&&key!==lastLives){const lost=d.players.findIndex((p,i)=>p.lives<+lastLives.split(',')[i]);if(lost===d.you){SFX.wrong();app.classList.add('quake');setTimeout(()=>app.classList.remove('quake'),500)}else SFX.score(70)}
-  lastRound=d.round;lastLives=key;
-  if(d.phase==='over'){clearInterval(duelTick);const won=d.winner===d.you;if(lastPhase!=='over')bump(x=>{x.duel[won?'w':'l']++});SFX.end(won);if(won)burst(90)}
+  lastRound=d.round;
+  if(d.phase==='over'){const won=d.winner===d.you;if(lastPhase!=='over')bump(x=>{x.duel[won?'w':'l']++});SFX.end(won);if(won)burst(90)}
   lastPhase=d.phase;
   duelUpdate();
-  clearInterval(duelTick);
-  if(d.phase==='play')duelTick=setInterval(()=>{const l=Math.max(0,duelEnd-Date.now()),f=$('fill');if(!f)return;f.style.width=Math.min(100,l/120)+'%';f.classList.toggle('low',l<4000);
-    const t=$('t');if(t)t.textContent=Math.ceil(l/1000)+'s';const s=Math.ceil(l/1000);if(duel.turn===duel.you&&s>0&&s<=3&&duelTick.b!==s){duelTick.b=s;SFX.tick()}},100);
 }
 function duelUpdate(){
   const d=duel;if(!d)return;
-  const keep=$('a')?.value||'',had=document.activeElement===$('a');
-  const pl=d.players.map((p,i)=>`<div class="chip${d.phase==='play'&&d.turn===i?' on':''}${p.online?'':' off'}">${esc(p.name)}${i===d.you?' (you)':''}<b>${hearts(p.lives)}</b></div>`).join('');
   if(d.phase==='lobby'){
     const link=location.href.split('?')[0]+'?room='+duelCode;
     app.innerHTML=`<div class="panel"><small>ROOM CODE</small><div class="big">${duelCode}</div>${buddy('think','Waiting for your opponent…',4)}<p><small>Send them the code or this link.</small></p>
@@ -382,23 +420,10 @@ function duelUpdate(){
     $('cp').onclick=()=>navigator.clipboard.writeText(link).then(()=>$('cp').textContent='copied!',()=>$('cp').textContent=duelCode);
     $('lv').onclick=duelLeave;return;
   }
-  if(d.phase==='over'){
-    const won=d.winner===d.you;
-    app.innerHTML=`<div class="hud">${pl}</div><div class="panel tier" style="--c:${won?'#ffc857':'#ff6b6b'}">${buddy(won?'star':'sad',won?'You win! Victory ink!':'We\'ll get them next time.',5)}<div class="badge">${won?'YOU WIN':'YOU SANK'}</div>
-    <p>${esc(d.players[d.winner].name)} is the last diver standing.</p><button id="rm">REMATCH</button> <button class="alt" id="lv">leave</button></div>`;
-    $('rm').onclick=()=>{SFX.click();sendDuel({t:'rematch'})};$('lv').onclick=duelLeave;return;
-  }
-  const cat=duelCat(d.seed),mine=d.turn===d.you,opp=d.players[d.turn]?.name;
-  const ev=d.last?.lost?`<div class="ev">${esc(d.players[d.last.by].name)} ran out of time and lost a life!</div>`:d.last?.name?`<div class="ev">${esc(d.players[d.last.by].name)}: <b>${esc(d.last.name)}</b></div>`:'';
-  app.innerHTML=`<div class="hud">${pl}</div><div class="panel"><small>ROUND ${d.round}</small><h2>${ask2(cat)}</h2>${ev}</div><div class="space"></div>
-  <div class="panel"><div id="bar"><div id="fill"></div></div>
-  <div class="row"><input id="a" aria-label="Your answer" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="${mine?'your turn: type an answer':esc(opp)+' is thinking…'}" ${mine?'':'disabled'}><button id="sub" ${mine?'':'disabled'}>GO</button></div>
-  <div id="msg" aria-live="polite">${duelMsg}</div><small>${mine?'YOUR TURN':'WAIT'} · <span id="t"></span> · used: ${d.used.length?d.used.map(esc).join(', '):'none yet'}</small></div>`;
-  const box=$('a');box.value=keep;if(mine&&(had||!keep))box.focus();
-  const go=()=>{audio();const r=match(cat,box.value);if(!r)report(cat,box.value);
-    if(r&&!r.hint){duelMsg='';box.value='';return sendDuel({t:'ans',name:r.name})}
-    duelMsg=r?'So close! Check your spelling.':'Not on the list. Try another!';$('msg').textContent=duelMsg;SFX.wrong();box.classList.remove('shake');void box.offsetWidth;box.classList.add('shake');box.select()};
-  $('sub').onclick=go;box.onkeydown=e=>{if(e.key==='Enter'&&!e.repeat){e.preventDefault();go()}};
+  // number each event, so the scene knows when something new happened
+  const key=d.last?[d.round,d.used.length,d.last.by,d.last.name,d.players.map(p=>p.lives)].join('|'):'';
+  if(!d.last)duelN=0;else if(key!==duelKey)duelN++;duelKey=key;
+  Spree.turn({...d,last:d.last&&{...d.last,n:duelN},end:duelEnd},{answer:name=>sendDuel({t:'ans',name}),again(){SFX.click();sendDuel({t:'rematch'})},leave:duelLeave});
 }
 
 // ---- pixel ocean: drawn small, scaled up ----
@@ -471,7 +496,7 @@ function draw(t){
       for(let i=0;i<7;i++)R(x+20+i*7,y+7+(i%2)*6,2,2,'#ffe29a');}}
   // our octopus: head-down while diving
   const down=speed>.0008, ox=W/2-7+Math.sin(t/900)*4, oy=H*.52+Math.sin(t/500)*2+(down?5:0), arms=ARMS[(t/(down?110:380)|0)%2];
-  if(!app.querySelector('.octo')){
+  if(!app.querySelector('.octo,#spree')){
     if(cam>.5){cx.fillStyle='#ffc85718';cx.beginPath();cx.arc(ox+7,oy+7,22,0,7);cx.fill()}
     const head=faceOf(seaMood);
     sprite(down?[...arms].reverse():head,ox,oy,OPAL,false,false);
@@ -503,7 +528,7 @@ if(API){
 }
 {const i=document.getElementById('menuocto');i.dataset.m='happy';i.src=octoSrc('happy',0);
   const l=document.createElement('link');l.rel='icon';l.href=octoSrc('happy',0);document.head.appendChild(l)}
-home();Lobby.setup({game:'dive',play:partyPlay,stop(){if(live)finish(null);clearFx()},home});if(API&&new URLSearchParams(location.search).get('room')&&'WebSocket' in window)duelMenu();requestAnimationFrame(draw);
+home();Lobby.setup({game:'dive',modes:['dive','spree'],play:partyPlay,turn:Spree.turn,dup:Spree.dup,stop(){Spree.stop();if(live)finish(null);clearFx()},home});if(API&&new URLSearchParams(location.search).get('room')&&'WebSocket' in window)duelMenu();requestAnimationFrame(draw);
 </script><script>
 {const B=document.body,bg=document.getElementById('burger'),set=o=>{B.classList.toggle('menu',o);bg.setAttribute('aria-expanded',o)};
 bg.onclick=()=>set(true);document.getElementById('scrim').onclick=document.getElementById('close').onclick=()=>set(false);

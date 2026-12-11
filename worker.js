@@ -4,6 +4,7 @@
 // POST /miss        <- the game reports an answer it didn't recognise
 // GET  /answers.json -> answers that were checked and approved
 // GET  /duel/CODE   <- WebSocket: a head-to-head room (one Durable Object per room code)
+// POST /daily       <- a finished Daily Dive; replies with how today's scores are spread out
 // GET  /lobbies     -> the public rooms that are open right now
 // GET  /party/CODE  <- WebSocket: a lobby of up to 8 players
 const CATEGORIES = ["A US state", "A country in Africa", "A country in Europe", "A country in Asia", "A country in South America", "A US state capital", "A chemical element", "A Greek letter", "A NATO phonetic alphabet word", "A constellation", "An NFL team (nickname)", "An NBA team (nickname)", "An MLB team (nickname)", "A Canadian province or territory", "A Shakespeare play", "A US president (last name)", "A bone in the human body", "A musical instrument", "A fruit", "A programming language", "A landlocked country", "A Summer Olympics host city", "A type of pepper", "A cheese", "A vegetable", "A dog breed", "A bird", "A shark", "A dinosaur", "A Greek god or goddess", "A planet or dwarf planet", "A gemstone", "A tree", "A herb or spice", "A pasta shape", "A car brand", "A currency", "A European capital city", "A US national park", "A board game", "A dance style", "A martial art", "A type of bread", "A type of cloud", "A country in North America or the Caribbean", "A Pixar movie", "A Disney animated movie", "A Marvel superhero", "A DC superhero", "A Harry Potter character", "A Star Wars character", "A Simpsons character", "A Pokemon", "A Mario character", "A video game console", "A video game franchise", "A Broadway musical", "A music genre", "A fast food chain", "A soft drink or beverage brand", "A candy", "A breakfast cereal", "A pizza topping", "A sandwich", "A cocktail", "A coffee drink", "A type of tea", "A breakfast food", "A dessert", "A Japanese dish", "A Mexican dish", "An Italian dish", "An Indian dish", "A Chinese dish", "A nut", "A flower", "A farm animal", "A wild cat", "An insect", "A reptile", "A sea creature", "A primate", "A river", "A famous mountain", "A desert", "An ocean or sea", "A lake", "A US city", "A famous landmark", "A tech company", "A social media app", "A color", "A shape", "A fabric", "A language", "A unit of measurement", "A rock or mineral", "A weather event", "A human organ", "A muscle in the human body", "A type of doctor", "A job", "A tool", "A kitchen item", "A piece of furniture", "A room in a house", "An item of clothing", "A type of shoe", "A type of boat or ship", "An aircraft", "A famous painter", "A classical composer", "A philosopher", "A Roman emperor", "A king or queen of England", "A Norse god", "An Egyptian god or goddess", "A Chinese zodiac animal", "A cat breed", "A horse breed", "A fish", "A snake", "A whale or dolphin", "A mythical creature", "A comic book villain", "A Minecraft mob", "A SpongeBob character", "An anime series", "A Lord of the Rings character", "A TV sitcom", "A cartoon show", "A horror movie", "A Studio Ghibli movie", "A Taylor Swift song", "A rock band", "A rapper", "A Beatles song", "A sport", "An NHL team (nickname)", "A soccer club", "A famous soccer player", "A famous scientist", "A famous explorer", "An ancient civilization", "A war", "A moon in our solar system", "A school subject", "A card game", "A fairy tale or nursery story", "A classic novel", "A capital city in Africa", "A capital city in Asia", "An island", "A volcano", "An airline", "A clothing brand", "A store or supermarket chain", "An ice cream flavor", "A soup", "A type of cake", "A sauce or condiment", "A mushroom", "A computer part or accessory", "A holiday", "A family member", "A feeling or emotion", "A body part", "A piece of jewelry", "A type of hat", "A meat", "A metal", "A vehicle", "A bird of prey", "A dairy product", "A religion", "A rodent", "A water sport", "A winter sport", "A makeup or beauty product", "A type of building", "A building material", "A book genre", "Something you take camping", "A gardening tool", "A kitchen appliance", "A royal or noble title", "A type of science", "A landform or natural feature", "A citrus fruit", "An art form"];
@@ -43,6 +44,7 @@ export default {
       return new Response(body, { headers: { ...cors, 'content-type': 'application/json', 'cache-control': 'public, max-age=300' } });
     }
     if (req.method === 'POST' && url.pathname === '/miss') return miss(req, env, cors);
+    if (req.method === 'POST' && url.pathname === '/daily') return daily(req, env, cors);
     if (req.method === 'GET' && url.pathname === '/lobbies') {
       const r = await env.LOBBY.get(env.LOBBY.idFromName('index')).fetch('https://lobby/');
       return new Response(r.body, { headers: { ...cors, 'content-type': 'application/json', 'cache-control': 'no-store' } });
@@ -90,6 +92,52 @@ async function miss(req, env, cors) {
   rec.voters.push(voter);
   await env.KV.put(key, JSON.stringify(rec), { expirationTtl: 90 * 86400 });
   return done();
+}
+
+const nyDay = ms => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(ms));
+
+// {day, id, pts:[7 scores]} -> {n, below, hist}. id is a random code made by the browser; only a player's first score of the day counts.
+async function daily(req, env, cors) {
+  const done = status => new Response(null, { status, headers: cors });
+  if (env.ALLOWED_ORIGIN && req.headers.get('origin') !== env.ALLOWED_ORIGIN) return done(403);
+  // a whole school can share one address, so this limit is generous
+  const who = 'd' + await sha((req.headers.get('cf-connecting-ip') || '?') + (env.SALT || ''));
+  const now = Date.now(), recent = (hits.get(who) || []).filter(t => now - t < 3600e3);
+  if (recent.length >= 200) return done(429);
+  hits.set(who, [...recent, now]);
+  if (hits.size > 5000) hits.clear();
+
+  let b;
+  try { b = JSON.parse((await req.text()).slice(0, 500)); } catch { return done(400); }
+  const { day, id, pts } = b || {};
+  // yesterday is allowed too, for a dive that runs past midnight
+  if (day !== nyDay(now) && day !== nyDay(now - 86400e3)) return done(400);
+  if (typeof id !== 'string' || !/^[a-z0-9]{12,40}$/.test(id)) return done(400);
+  if (!Array.isArray(pts) || pts.length !== 7 || !pts.every(p => Number.isInteger(p) && p >= 0 && p <= 100)) return done(400);
+  const r = await env.DAILY.get(env.DAILY.idFromName(day)).fetch('https://daily/', { method: 'POST', body: JSON.stringify({ id, total: pts.reduce((a, c) => a + c, 0) }) });
+  return new Response(r.body, { headers: { ...cors, 'content-type': 'application/json', 'cache-control': 'no-store' } });
+}
+
+export class DailyBoard {
+  constructor(state) {
+    this.state = state; this.sql = state.storage.sql;
+    this.sql.exec('CREATE TABLE IF NOT EXISTS scores (id TEXT PRIMARY KEY, total INTEGER NOT NULL)');
+  }
+  async fetch(req) {
+    const { id, total } = await req.json();
+    this.sql.exec('INSERT OR IGNORE INTO scores (id, total) VALUES (?, ?)', id, total);
+    if (!(await this.state.storage.getAlarm())) await this.state.storage.setAlarm(Date.now() + 4 * 86400e3);
+    const mine = this.sql.exec('SELECT total FROM scores WHERE id = ?', id).one().total;
+    const hist = Array(71).fill(0); // how many players scored 0-9, 10-19, ... 700
+    let n = 0, below = 0;
+    for (const r of this.sql.exec('SELECT total, COUNT(*) AS c FROM scores GROUP BY total')) {
+      hist[Math.min(70, Math.floor(r.total / 10))] += r.c; n += r.c;
+      if (r.total < mine) below += r.c;
+    }
+    return Response.json({ n, below, mine, hist });
+  }
+  // the board is thrown away a few days later
+  async alarm() { await this.state.storage.deleteAll(); }
 }
 
 async function ask(env, items) {
@@ -267,8 +315,9 @@ const GAMES = {                // seconds per round, rounds, most points a round
   dive: { secs: 25, rounds: 7, max: 100 },
   geo: { secs: 75, rounds: 5, max: 1000 },
   wordle: { secs: 150, rounds: 3, max: 1000 },
+  spree: { secs: TURN_MS / 1000, rounds: 0, max: 0, turns: true },   // Fishing Spree: duel rules for up to 8
 };
-const MAX_PLAYERS = 8, REVEAL_MS = 8000, GRACE_MS = 2000, AUTOSTART_MS = 30000, BEAT_MS = 60000, STALE_MS = 150000;
+const MAX_PLAYERS = 8, REVEAL_MS = 8000, GRACE_MS = 2000, TURN_GRACE_MS = 1000, AUTOSTART_MS = 30000, BEAT_MS = 60000, STALE_MS = 150000;
 const RUDE = /fuck|shit|cunt|nigg|fagg|bitch|rape|hitler|nazi|penis|vagina|porn|dick|cock|whore|slut|kkk/;
 const publicName = s => { const n = cleanName(s); return n && !RUDE.test(sq(n)) ? n : 'Diver'; };
 const label = s => String(s || '').replace(/[^\p{L}\p{N} _.,'’&()·-]/gu, '').slice(0, 48);
@@ -311,8 +360,9 @@ export class PartyRoom {
       t: 'state', code: s.code, game: s.game, pub: s.pub, phase: s.phase, round: s.round, rounds: GAMES[s.game].rounds, seed: s.seed, host,
       left: s.deadline ? Math.max(0, s.deadline - now) : 0, auto: s.autoAt ? Math.max(0, s.autoAt - now) : 0,
       // what the others answered stays hidden until the round is over
-      players: s.players.map(p => ({ name: p.name, score: p.score, online: on.has(p.id), done: !!p.res, res: s.phase === 'play' ? null : p.res })),
+      players: s.players.map(p => ({ name: p.name, score: p.score, online: on.has(p.id), done: !!p.res, res: s.phase === 'play' ? null : p.res, lives: p.lives, out: p.out })),
     };
+    if (GAMES[s.game].turns) Object.assign(base, { turn: s.turn, used: s.used, last: s.last, winner: s.winner });
     for (const w of this.state.getWebSockets()) {
       const id = this.idOf(w); if (!id || w === except) continue;
       const you = s.players.findIndex(p => p.id === id);
@@ -328,12 +378,38 @@ export class PartyRoom {
   }
   // one alarm covers everything: round timers, the auto-start countdown and the "still here" beat for the room list
   async arm(s) {
-    const t = [s.deadline && s.deadline + (s.phase === 'play' ? GRACE_MS : 0), s.autoAt, s.pub && Date.now() + BEAT_MS].filter(Boolean);
+    const t = [s.deadline && s.deadline + (s.phase === 'play' ? this.grace(s) : 0), s.autoAt, s.pub && Date.now() + BEAT_MS].filter(Boolean);
     if (t.length) await this.state.storage.setAlarm(Math.min(...t)); else await this.state.storage.deleteAlarm();
   }
+  grace(s) { return GAMES[s.game].turns ? TURN_GRACE_MS : GRACE_MS; }
   async commit(s, except) { await this.save(s); await this.arm(s); this.broadcast(s, except); await this.list(s, except); }
 
-  begin(s) { s.phase = 'play'; s.round = 1; s.seed = (Math.random() * 2 ** 31) | 0; s.autoAt = 0; s.players.forEach(p => { p.score = 0; p.res = null }); s.deadline = Date.now() + GAMES[s.game].secs * 1000; }
+  begin(s) {
+    s.phase = 'play'; s.round = 1; s.seed = (Math.random() * 2 ** 31) | 0; s.autoAt = 0; s.players.forEach(p => { p.score = 0; p.res = null }); s.deadline = Date.now() + GAMES[s.game].secs * 1000;
+    if (GAMES[s.game].turns) {
+      s.players.forEach(p => { p.lives = LIVES; p.out = 0 });
+      s.used = []; s.last = null; s.winner = -1; s.moves = 0; s.deadline += ROUND_GAP_MS;
+      const on = this.online(); s.turn = s.players.findIndex(p => on.has(p.id));
+    }
+  }
+  // Fishing Spree: hand the turn to the next player still in the water; the last one left wins
+  pass(s, on) {
+    const fine = s.players.map((p, i) => i).filter(i => s.players[i].lives > 0 && on.has(s.players[i].id));
+    if (fine.length <= 1) {
+      s.phase = 'over'; s.deadline = 0;
+      s.winner = fine.length ? fine[0] : s.players.findIndex(p => p.lives > 0);
+      return;
+    }
+    s.turn = fine.find(i => i > s.turn) ?? fine[0];
+    s.deadline = Date.now() + TURN_MS;
+  }
+  hooked(s, on) {
+    const p = s.players[s.turn]; p.lives--;
+    if (p.lives <= 0) p.out = 1 + Math.max(0, ...s.players.map(x => x.out || 0));
+    s.last = { by: s.turn, lost: true, n: ++s.moves };
+    this.pass(s, on);
+    if (s.phase === 'play') { s.round++; s.seed = (Math.random() * 2 ** 31) | 0; s.used = []; s.deadline += ROUND_GAP_MS; }
+  }
   next(s) { s.round++; s.phase = 'play'; s.players.forEach(p => { p.res = null }); s.deadline = Date.now() + GAMES[s.game].secs * 1000; }
   reveal(s) {
     s.phase = 'reveal'; s.deadline = Date.now() + REVEAL_MS;
@@ -359,11 +435,12 @@ export class PartyRoom {
       } else if (m.create && !s.players.some(p => p.id === id)) return no('taken');
       if (!s.players.some(p => p.id === id)) {
         const on = this.online();
-        if (s.players.length >= MAX_PLAYERS) s.players = s.players.filter(p => on.has(p.id));   // free the seats of people who left
+        // (not during Fishing Spree, where a seat number is also a place in the turn order)
+        if (s.players.length >= MAX_PLAYERS && !(GAMES[s.game].turns && s.phase === 'play')) s.players = s.players.filter(p => on.has(p.id));   // free the seats of people who left
         if (s.players.length >= MAX_PLAYERS) return no('full');
         let name = publicName(m.name);
         for (let k = 2; s.players.some(p => p.name === name); k++) name = publicName(m.name).slice(0, MAX_NAME - 2) + ' ' + k;
-        s.players.push({ id, name, score: 0, res: s.phase === 'play' ? null : { pts: 0, label: '' } });
+        s.players.push({ id, name, score: 0, lives: 0, out: 0, res: s.phase === 'play' ? null : { pts: 0, label: '' } });
       }
       for (const w of this.state.getWebSockets()) if (w !== ws && this.idOf(w) === id) { w.serializeAttachment({ id: null }); try { w.close(1000, 'replaced') } catch {} }
       ws.serializeAttachment({ id });
@@ -381,7 +458,15 @@ export class PartyRoom {
       s.phase = 'lobby'; s.round = 0; s.deadline = 0; s.players = s.players.filter(x => on.has(x.id));
       s.players.forEach(x => { x.score = 0; x.res = null }); this.countdown(s, on.size); return this.commit(s);
     }
-    if (m.t === 'res' && s.phase === 'play' && m.r === s.round && !p.res) {
+    if (m.t === 'ans' && GAMES[s.game].turns && s.phase === 'play' && s.turn === idx && Date.now() < s.deadline + TURN_GRACE_MS) {
+      const name = label(m.name), key = sq(name);
+      if (!key) return;
+      if (s.used.some(u => sq(u) === key)) { ws.send(JSON.stringify({ t: 'dup' })); return }
+      s.used.push(name); s.last = { by: idx, name, n: ++s.moves };
+      this.pass(s, on);
+      return this.commit(s);
+    }
+    if (m.t === 'res' && !GAMES[s.game].turns && s.phase === 'play' && m.r === s.round && !p.res) {
       const pts = Math.min(GAMES[s.game].max, Math.max(0, Math.round(+m.pts || 0)));
       p.res = { pts, label: label(m.label) };
       if (Array.isArray(m.at) && m.at.length === 2 && m.at.every(Number.isFinite)) p.res.at = m.at;
@@ -396,7 +481,7 @@ export class PartyRoom {
     const on = this.online();
     if (!on.size) return this.shut(s);
     if (s.autoAt && now >= s.autoAt && s.phase === 'lobby') { s.autoAt = 0; if (on.size >= 2) this.begin(s) }
-    else if (s.phase === 'play' && now >= s.deadline + GRACE_MS) this.reveal(s);
+    else if (s.phase === 'play' && now >= s.deadline + this.grace(s)) GAMES[s.game].turns ? this.hooked(s, on) : this.reveal(s);
     else if (s.phase === 'reveal' && now >= s.deadline) {
       if (s.round < GAMES[s.game].rounds) this.next(s); else { s.phase = 'over'; s.deadline = 0 }
     } else { await this.arm(s); return this.list(s) }    // just the beat
@@ -414,7 +499,7 @@ export class PartyRoom {
     if (on.has(id)) return;
     if (s.phase === 'lobby') s.players = s.players.filter(p => p.id !== id);
     this.countdown(s, on.size);
-    if (s.phase === 'play' && this.everyoneDone(s, on)) this.reveal(s);
+    if (s.phase === 'play' && !GAMES[s.game].turns && this.everyoneDone(s, on)) this.reveal(s);
     return this.commit(s, ws);
   }
   async webSocketError(ws) { return this.webSocketClose(ws) }
