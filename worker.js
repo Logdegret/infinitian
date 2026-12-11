@@ -4,7 +4,9 @@
 // POST /miss        <- the game reports an answer it didn't recognise
 // GET  /answers.json -> answers that were checked and approved
 // GET  /duel/CODE   <- WebSocket: a head-to-head room (one Durable Object per room code)
-const CATEGORIES = ["A US state", "A country in Africa", "A country in Europe", "A country in Asia", "A country in South America", "A US state capital", "A chemical element", "A Greek letter", "A NATO phonetic alphabet word", "A constellation", "An NFL team (nickname)", "An NBA team (nickname)", "An MLB team (nickname)", "A Canadian province or territory", "A Shakespeare play", "A US president (last name)", "A bone in the human body", "A musical instrument", "A fruit", "A programming language", "A landlocked country", "A Summer Olympics host city", "A type of pepper", "A cheese", "A vegetable", "A dog breed", "A bird", "A shark", "A dinosaur", "A Greek god or goddess", "A planet or dwarf planet", "A gemstone", "A tree", "A herb or spice", "A pasta shape", "A car brand", "A currency", "A European capital city", "A US national park", "A board game", "A dance style", "A martial art", "A type of bread", "A type of cloud", "A country in North America or the Caribbean", "A Pixar movie", "A Disney animated movie", "A Marvel superhero", "A DC superhero", "A Harry Potter character", "A Star Wars character", "A Simpsons character", "A Pokemon", "A Mario character", "A video game console", "A video game franchise", "A Broadway musical", "A music genre", "A fast food chain", "A soft drink or beverage brand", "A candy", "A breakfast cereal", "A pizza topping", "A sandwich", "A cocktail", "A coffee drink", "A type of tea", "A breakfast food", "A dessert", "A Japanese dish", "A Mexican dish", "An Italian dish", "An Indian dish", "A Chinese dish", "A nut", "A flower", "A farm animal", "A wild cat", "An insect", "A reptile", "A sea creature", "A primate", "A river", "A famous mountain", "A desert", "An ocean or sea", "A lake", "A US city", "A famous landmark", "A tech company", "A social media app", "A color", "A shape", "A fabric", "A language", "A unit of measurement", "A rock or mineral", "A weather event", "A human organ", "A muscle in the human body", "A type of doctor", "A job", "A tool", "A kitchen item", "A piece of furniture", "A room in a house", "An item of clothing", "A type of shoe", "A type of boat or ship", "An aircraft", "A famous painter", "A classical composer", "A philosopher", "A Roman emperor", "A king or queen of England", "A Norse god", "An Egyptian god or goddess", "A Chinese zodiac animal"];
+// GET  /lobbies     -> the public rooms that are open right now
+// GET  /party/CODE  <- WebSocket: a lobby of up to 8 players
+const CATEGORIES = ["A US state", "A country in Africa", "A country in Europe", "A country in Asia", "A country in South America", "A US state capital", "A chemical element", "A Greek letter", "A NATO phonetic alphabet word", "A constellation", "An NFL team (nickname)", "An NBA team (nickname)", "An MLB team (nickname)", "A Canadian province or territory", "A Shakespeare play", "A US president (last name)", "A bone in the human body", "A musical instrument", "A fruit", "A programming language", "A landlocked country", "A Summer Olympics host city", "A type of pepper", "A cheese", "A vegetable", "A dog breed", "A bird", "A shark", "A dinosaur", "A Greek god or goddess", "A planet or dwarf planet", "A gemstone", "A tree", "A herb or spice", "A pasta shape", "A car brand", "A currency", "A European capital city", "A US national park", "A board game", "A dance style", "A martial art", "A type of bread", "A type of cloud", "A country in North America or the Caribbean", "A Pixar movie", "A Disney animated movie", "A Marvel superhero", "A DC superhero", "A Harry Potter character", "A Star Wars character", "A Simpsons character", "A Pokemon", "A Mario character", "A video game console", "A video game franchise", "A Broadway musical", "A music genre", "A fast food chain", "A soft drink or beverage brand", "A candy", "A breakfast cereal", "A pizza topping", "A sandwich", "A cocktail", "A coffee drink", "A type of tea", "A breakfast food", "A dessert", "A Japanese dish", "A Mexican dish", "An Italian dish", "An Indian dish", "A Chinese dish", "A nut", "A flower", "A farm animal", "A wild cat", "An insect", "A reptile", "A sea creature", "A primate", "A river", "A famous mountain", "A desert", "An ocean or sea", "A lake", "A US city", "A famous landmark", "A tech company", "A social media app", "A color", "A shape", "A fabric", "A language", "A unit of measurement", "A rock or mineral", "A weather event", "A human organ", "A muscle in the human body", "A type of doctor", "A job", "A tool", "A kitchen item", "A piece of furniture", "A room in a house", "An item of clothing", "A type of shoe", "A type of boat or ship", "An aircraft", "A famous painter", "A classical composer", "A philosopher", "A Roman emperor", "A king or queen of England", "A Norse god", "An Egyptian god or goddess", "A Chinese zodiac animal", "A cat breed", "A horse breed", "A fish", "A snake", "A whale or dolphin", "A mythical creature", "A comic book villain", "A Minecraft mob", "A SpongeBob character", "An anime series", "A Lord of the Rings character", "A TV sitcom", "A cartoon show", "A horror movie", "A Studio Ghibli movie", "A Taylor Swift song", "A rock band", "A rapper", "A Beatles song", "A sport", "An NHL team (nickname)", "A soccer club", "A famous soccer player", "A famous scientist", "A famous explorer", "An ancient civilization", "A war", "A moon in our solar system", "A school subject", "A card game", "A fairy tale or nursery story", "A classic novel", "A capital city in Africa", "A capital city in Asia", "An island", "A volcano", "An airline", "A clothing brand", "A store or supermarket chain", "An ice cream flavor", "A soup", "A type of cake", "A sauce or condiment", "A mushroom", "A computer part or accessory", "A holiday", "A family member", "A feeling or emotion", "A body part", "A piece of jewelry", "A type of hat", "A meat", "A metal", "A vehicle", "A bird of prey", "A dairy product", "A religion", "A rodent", "A water sport", "A winter sport", "A makeup or beauty product", "A type of building", "A building material", "A book genre", "Something you take camping", "A gardening tool", "A kitchen appliance", "A royal or noble title", "A type of science", "A landform or natural feature", "A citrus fruit", "An art form"];
 const MIN_VOTERS = 2;          // distinct players who must submit an answer before it is checked
 const CHUNK = 20;              // answers per request (small batches keep free models accurate)
 const PASSES = 2;              // independent checks per answer; all must say valid
@@ -41,12 +43,17 @@ export default {
       return new Response(body, { headers: { ...cors, 'content-type': 'application/json', 'cache-control': 'public, max-age=300' } });
     }
     if (req.method === 'POST' && url.pathname === '/miss') return miss(req, env, cors);
-    const m = url.pathname.match(/^\/duel\/([A-Z]{4})$/);
+    if (req.method === 'GET' && url.pathname === '/lobbies') {
+      const r = await env.LOBBY.get(env.LOBBY.idFromName('index')).fetch('https://lobby/');
+      return new Response(r.body, { headers: { ...cors, 'content-type': 'application/json', 'cache-control': 'no-store' } });
+    }
+    const m = url.pathname.match(/^\/(duel|party)\/([A-Z]{4})$/);
     if (m) {
       if (req.headers.get('upgrade') !== 'websocket') return new Response('expected websocket', { status: 426, headers: cors });
       // browsers always send Origin on WebSockets, so this stops other sites from using your room quota
       if (env.ALLOWED_ORIGIN && req.headers.get('origin') !== env.ALLOWED_ORIGIN) return new Response('forbidden', { status: 403 });
-      return env.ROOMS.get(env.ROOMS.idFromName(m[1])).fetch(req);
+      const ns = m[1] === 'party' ? env.PARTY : env.ROOMS;
+      return ns.get(ns.idFromName(m[2])).fetch(req);
     }
     return new Response('not found', { status: 404, headers: cors });
   },
@@ -250,5 +257,165 @@ export class DuelRoom {
   }
 
   async webSocketClose(ws) { const s = await this.load(); if (s.phase === 'lobby') { const id = (ws.deserializeAttachment() || {}).id; s.players = s.players.filter(p => p.id !== id); await this.save(s) } this.broadcast(s); }
+  async webSocketError(ws) { return this.webSocketClose(ws) }
+}
+
+
+// ---------- Public lobbies: up to 8 players, everyone plays the same rounds at the same time ----------
+// The clients pick identical questions from the shared seed and report their own points; the room clamps and adds them up.
+const GAMES = {                // seconds per round, rounds, most points a round can give
+  dive: { secs: 25, rounds: 7, max: 100 },
+  geo: { secs: 75, rounds: 5, max: 1000 },
+  wordle: { secs: 150, rounds: 3, max: 1000 },
+};
+const MAX_PLAYERS = 8, REVEAL_MS = 8000, GRACE_MS = 2000, AUTOSTART_MS = 30000, BEAT_MS = 60000, STALE_MS = 150000;
+const RUDE = /fuck|shit|cunt|nigg|fagg|bitch|rape|hitler|nazi|penis|vagina|porn|dick|cock|whore|slut|kkk/;
+const publicName = s => { const n = cleanName(s); return n && !RUDE.test(sq(n)) ? n : 'Diver'; };
+const label = s => String(s || '').replace(/[^\p{L}\p{N} _.,'’&()·-]/gu, '').slice(0, 48);
+
+// The list of open public rooms (a single instance named "index").
+export class LobbyIndex {
+  constructor(state) { this.state = state; }
+  async fetch(req) {
+    const rooms = (await this.state.storage.get('rooms')) || {}, now = Date.now();
+    for (const c of Object.keys(rooms)) if (now - rooms[c].t > STALE_MS) delete rooms[c];
+    if (req.method === 'POST') {
+      const { code, info } = await req.json();
+      if (info) rooms[code] = { ...info, t: now }; else delete rooms[code];
+      await this.state.storage.put('rooms', rooms);
+      return new Response('ok');
+    }
+    return Response.json(Object.entries(rooms).map(([code, { t, ...r }]) => ({ code, ...r })).slice(0, 100));
+  }
+}
+
+export class PartyRoom {
+  constructor(state, env) { this.state = state; this.env = env; }
+  async load() { return (await this.state.storage.get('s')) || null; }
+  save(s) { return this.state.storage.put('s', s); }
+
+  async fetch(req) {
+    const pair = new WebSocketPair();
+    this.state.acceptWebSocket(pair[1]);
+    pair[1].serializeAttachment({ id: null });
+    return new Response(null, { status: 101, webSocket: pair[0] });
+  }
+  idOf(w) { return (w.deserializeAttachment() || {}).id; }
+  // ids with a live socket, optionally ignoring one that is closing
+  online(except) { return new Set(this.state.getWebSockets().filter(w => w !== except && w.readyState === 1).map(w => this.idOf(w)).filter(Boolean)); }
+  host(s, on) { return s.players.findIndex(p => on.has(p.id)); }   // longest-standing connected player
+
+  broadcast(s, except) {
+    const on = this.online(except), host = this.host(s, on), now = Date.now();
+    const base = {
+      t: 'state', code: s.code, game: s.game, pub: s.pub, phase: s.phase, round: s.round, rounds: GAMES[s.game].rounds, seed: s.seed, host,
+      left: s.deadline ? Math.max(0, s.deadline - now) : 0, auto: s.autoAt ? Math.max(0, s.autoAt - now) : 0,
+      // what the others answered stays hidden until the round is over
+      players: s.players.map(p => ({ name: p.name, score: p.score, online: on.has(p.id), done: !!p.res, res: s.phase === 'play' ? null : p.res })),
+    };
+    for (const w of this.state.getWebSockets()) {
+      const id = this.idOf(w); if (!id || w === except) continue;
+      const you = s.players.findIndex(p => p.id === id);
+      try { w.send(JSON.stringify({ ...base, you })) } catch {}
+    }
+  }
+  async list(s, except) {
+    const on = s ? this.online(except) : new Set(), open = s && s.pub && on.size > 0;
+    const stub = this.env.LOBBY.get(this.env.LOBBY.idFromName('index'));
+    const info = open ? { game: s.game, phase: s.phase, n: on.size, max: MAX_PLAYERS, host: s.players[this.host(s, on)]?.name || 'Diver' } : null;
+    if (s && !s.pub) return;
+    try { await stub.fetch('https://lobby/', { method: 'POST', body: JSON.stringify({ code: s ? s.code : this.code, info }) }) } catch {}
+  }
+  // one alarm covers everything: round timers, the auto-start countdown and the "still here" beat for the room list
+  async arm(s) {
+    const t = [s.deadline && s.deadline + (s.phase === 'play' ? GRACE_MS : 0), s.autoAt, s.pub && Date.now() + BEAT_MS].filter(Boolean);
+    if (t.length) await this.state.storage.setAlarm(Math.min(...t)); else await this.state.storage.deleteAlarm();
+  }
+  async commit(s, except) { await this.save(s); await this.arm(s); this.broadcast(s, except); await this.list(s, except); }
+
+  begin(s) { s.phase = 'play'; s.round = 1; s.seed = (Math.random() * 2 ** 31) | 0; s.autoAt = 0; s.players.forEach(p => { p.score = 0; p.res = null }); s.deadline = Date.now() + GAMES[s.game].secs * 1000; }
+  next(s) { s.round++; s.phase = 'play'; s.players.forEach(p => { p.res = null }); s.deadline = Date.now() + GAMES[s.game].secs * 1000; }
+  reveal(s) {
+    s.phase = 'reveal'; s.deadline = Date.now() + REVEAL_MS;
+    for (const p of s.players) { p.res = p.res || { pts: 0, label: '' }; p.score += p.res.pts; }
+  }
+  // public rooms start by themselves, so nobody is stuck waiting for an idle host
+  countdown(s, n) { s.autoAt = s.pub && s.phase === 'lobby' && n >= 2 ? s.autoAt || Date.now() + AUTOSTART_MS : 0; }
+  everyoneDone(s, on) { const here = s.players.filter(p => on.has(p.id)); return here.length > 0 && here.every(p => p.res); }
+
+  async webSocketMessage(ws, raw) {
+    if (typeof raw !== 'string' || raw.length > 500) return;
+    let m; try { m = JSON.parse(raw) } catch { return }
+    if (!m || typeof m !== 'object') return;
+    let s = await this.load();
+
+    if (m.t === 'join') {
+      const id = typeof m.id === 'string' && /^[a-z0-9]{8,24}$/.test(m.id) ? m.id : null;
+      if (!id || !/^[A-Z]{4}$/.test(m.code || '')) return ws.close(1008, 'bad join');
+      const no = why => { ws.send(JSON.stringify({ t: 'no', why })); ws.close(1000, why) };
+      if (!s) {
+        if (!m.create || !Object.hasOwn(GAMES, m.game)) return no('none');
+        s = { code: m.code, game: m.game, pub: !!m.pub, phase: 'lobby', players: [], round: 0, seed: 0, deadline: 0, autoAt: 0 };
+      } else if (m.create && !s.players.some(p => p.id === id)) return no('taken');
+      if (!s.players.some(p => p.id === id)) {
+        const on = this.online();
+        if (s.players.length >= MAX_PLAYERS) s.players = s.players.filter(p => on.has(p.id));   // free the seats of people who left
+        if (s.players.length >= MAX_PLAYERS) return no('full');
+        let name = publicName(m.name);
+        for (let k = 2; s.players.some(p => p.name === name); k++) name = publicName(m.name).slice(0, MAX_NAME - 2) + ' ' + k;
+        s.players.push({ id, name, score: 0, res: s.phase === 'play' ? null : { pts: 0, label: '' } });
+      }
+      for (const w of this.state.getWebSockets()) if (w !== ws && this.idOf(w) === id) { w.serializeAttachment({ id: null }); try { w.close(1000, 'replaced') } catch {} }
+      ws.serializeAttachment({ id });
+      this.countdown(s, this.online().size);
+      return this.commit(s);
+    }
+
+    if (!s) return;
+    const on = this.online(), idx = s.players.findIndex(p => p.id === this.idOf(ws));
+    if (idx < 0) return;
+    const p = s.players[idx], isHost = idx === this.host(s, on);
+
+    if (m.t === 'start' && isHost && s.phase === 'lobby' && on.size >= 2) { this.begin(s); return this.commit(s) }
+    if (m.t === 'again' && isHost && s.phase === 'over') {
+      s.phase = 'lobby'; s.round = 0; s.deadline = 0; s.players = s.players.filter(x => on.has(x.id));
+      s.players.forEach(x => { x.score = 0; x.res = null }); this.countdown(s, on.size); return this.commit(s);
+    }
+    if (m.t === 'res' && s.phase === 'play' && m.r === s.round && !p.res) {
+      const pts = Math.min(GAMES[s.game].max, Math.max(0, Math.round(+m.pts || 0)));
+      p.res = { pts, label: label(m.label) };
+      if (Array.isArray(m.at) && m.at.length === 2 && m.at.every(Number.isFinite)) p.res.at = m.at;
+      if (this.everyoneDone(s, on)) this.reveal(s);
+      return this.commit(s);
+    }
+  }
+
+  async alarm() {
+    const s = await this.load(), now = Date.now() + 50;
+    if (!s) return;
+    const on = this.online();
+    if (!on.size) return this.shut(s);
+    if (s.autoAt && now >= s.autoAt && s.phase === 'lobby') { s.autoAt = 0; if (on.size >= 2) this.begin(s) }
+    else if (s.phase === 'play' && now >= s.deadline + GRACE_MS) this.reveal(s);
+    else if (s.phase === 'reveal' && now >= s.deadline) {
+      if (s.round < GAMES[s.game].rounds) this.next(s); else { s.phase = 'over'; s.deadline = 0 }
+    } else { await this.arm(s); return this.list(s) }    // just the beat
+    return this.commit(s);
+  }
+
+  async shut(s) { await this.list({ ...s }); await this.state.storage.deleteAlarm(); await this.state.storage.deleteAll(); }
+
+  async webSocketClose(ws) {
+    try { ws.close() } catch {}
+    const s = await this.load(), id = this.idOf(ws);
+    if (!s || !id) return;
+    const on = this.online(ws);
+    if (!on.size) return this.shut(s);
+    if (on.has(id)) return;
+    if (s.phase === 'lobby') s.players = s.players.filter(p => p.id !== id);
+    this.countdown(s, on.size);
+    if (s.phase === 'play' && this.everyoneDone(s, on)) this.reveal(s);
+    return this.commit(s, ws);
+  }
   async webSocketError(ws) { return this.webSocketClose(ws) }
 }

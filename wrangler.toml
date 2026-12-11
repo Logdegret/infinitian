@@ -23,3 +23,16 @@ class_name = "DuelRoom"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["DuelRoom"]
+
+# Public lobbies: one room per code, plus a single list of open rooms
+[[durable_objects.bindings]]
+name = "PARTY"
+class_name = "PartyRoom"
+
+[[durable_objects.bindings]]
+name = "LOBBY"
+class_name = "LobbyIndex"
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["PartyRoom", "LobbyIndex"]

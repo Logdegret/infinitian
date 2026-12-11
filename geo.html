@@ -57,12 +57,22 @@ body.menu #side{transform:none}body.menu #scrim{opacity:1;pointer-events:auto}
 #side #close{align-self:flex-end;background:none;border:0;box-shadow:none;color:#9fcfc4;font-size:1.4rem;padding:0 4px}
 footer{font-size:.75rem;color:#6f9c94;margin-top:auto;padding-top:8px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-#side .blankbtn{margin-top:auto;background:none;border:2px dashed #2c5960;color:#9fcfc4;box-shadow:none;font-size:.95rem;padding:10px 12px;text-align:left}#side .blankbtn:hover,#side .blankbtn:focus{border-color:var(--gold);color:var(--text);outline:none}</style></head><body>
+#side .blankbtn{margin-top:auto;background:none;border:2px dashed #2c5960;color:#9fcfc4;box-shadow:none;font-size:.95rem;padding:10px 12px;text-align:left}#side .blankbtn:hover,#side .blankbtn:focus{border-color:var(--gold);color:var(--text);outline:none}
+#stage{max-width:920px;margin:0 auto;padding:0 10px 20px;text-align:center}
+body.play3d #app{min-height:0;padding-bottom:10px}
+#maps3d{position:relative;height:min(62vh,560px);border:3px solid var(--line);box-shadow:6px 6px 0 #0008;background:#0b3f4a;overflow:hidden}
+#maps3d>*{position:absolute;inset:0;width:100%;height:100%;visibility:hidden}
+#maps3d[data-show=look]>#look3d,#maps3d[data-show=globe]>#globe3d{visibility:visible}
+#stage .tabs{display:flex;gap:6px;margin-bottom:6px}#stage .tabs button{flex:1;padding:8px;box-shadow:none;background:transparent;color:var(--gold)}#stage .tabs button.on{background:var(--gold);color:#2a1a00}
+#hint3d{min-height:1.3em;margin-top:6px}
+</style></head><body>
 <button id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="side">&#9776;</button>
 <div id="scrim"></div>
 <nav id="side" aria-label="Games"><button type="button" id="close" aria-label="Close menu">&times;</button><h3><img id="menuocto" class="octo" alt="" style="--s:2">GAMES</h3>
 <a href="index.html">Infinitian</a><a href="geo.html" aria-current="page">Geo Dive</a><a href="wordle.html">Infinite Wordle</a><button type="button" id="blank" class="blankbtn">Open in about:blank</button></nav>
 <main id="app"></main>
+<section id="stage" hidden><div class="tabs"><button type="button" id="tabLook">LOOK AROUND</button><button type="button" id="tabGlobe">GUESS MAP</button></div><div id="maps3d"></div><small id="hint3d"></small><div class="row"><button id="guess3d" type="button" disabled>GUESS</button></div></section>
+<script src="lobby.js"></script><script src="geo-config.js"></script><script src="geo3d.js"></script>
 <script>
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const HEAD=['....oooooo....','..oolloooooo..','.oollooooooooo','.oooooooooooo.','oowwooooowwooo','oowkooooowkooo','oowwooooowwooo','ooooommmooooo.','.oooooooooooo.','..oooooooooo..'];
@@ -154,20 +164,62 @@ const PLACES=[
 ["Buenos Aires","Argentina",-34.60,-58.38,["Grilled steak and red Malbec wine are national favourites, and dinner at 10pm is completely normal.", "It lies on the Río de la Plata, the widest river estuary in the world.", "Tango was born in its streets, and one of its avenues is among the widest in the world, with up to seven lanes each way.", "A white obelisk marks the centre of the capital of Argentina."]],
 ["Ushuaia","Argentina",-54.80,-68.30,["It's often called the end of the world, and in midsummer the sun doesn't set until after 10pm.", "It's one of the southernmost cities on Earth, squeezed between snowy mountains and the Beagle Channel.", "Most cruise ships heading to Antarctica set off from its harbour.", "It's on the island of Tierra del Fuego, in Argentina."]],
 ["Easter Island","Chile",-27.15,-109.43,["It's one of the most remote inhabited islands in the world, a tiny dot in the Pacific Ocean.", "The nearest inhabited land is Pitcairn Island, more than 2,000 km away.", "Its people are Polynesian and call it Rapa Nui, but it belongs to a South American country about 3,500 km away.", "Hundreds of giant stone heads called moai stand here."]],
-["Longyearbyen, Svalbard","Norway",78.22,15.65,["Polar bears outnumber people on these islands, and you must carry a rifle or go with a guide when leaving town.", "The sun doesn't rise from late October to mid-February, and in summer it never sets.", "A vault dug deep into a mountain here stores seeds from almost every country as a backup for the world's crops.", "It's the main town of Svalbard, a Norwegian archipelago in the Arctic."]]
+["Longyearbyen, Svalbard","Norway",78.22,15.65,["Polar bears outnumber people on these islands, and you must carry a rifle or go with a guide when leaving town.", "The sun doesn't rise from late October to mid-February, and in summer it never sets.", "A vault dug deep into a mountain here stores seeds from almost every country as a backup for the world's crops.", "It's the main town of Svalbard, a Norwegian archipelago in the Arctic."]],
+["Prague", "Czechia", 50.0875, 14.4213, ["Beer here often costs less than water, and pubs serve roast pork with dumplings.", "A wide river is crossed by a medieval stone bridge lined with 30 statues of saints.", "Every hour, figures parade across an astronomical clock that has been running since 1410.", "It's the capital of Czechia, with one of the largest castles in the world."]],
+["Vienna", "Austria", 48.2082, 16.3738, ["Cafés here are so loved that UNESCO lists their culture, and the cake to order is a dense chocolate torte.", "The Danube flows through, and grand palaces recall an empire ruled by the Habsburg family.", "Mozart, Beethoven and Strauss all lived here, and its New Year's concert is watched around the world.", "It's the capital of Austria."]],
+["Budapest", "Hungary", 47.4979, 19.0402, ["People soak and play chess in steaming outdoor baths, even when it's snowing.", "It used to be separate cities on opposite banks of the Danube, until they merged in 1873.", "Its parliament is a huge riverside palace with a red dome, and its bars fill crumbling old courtyards.", "It's the capital of Hungary."]],
+["Copenhagen", "Denmark", 55.6761, 12.5683, ["Around half the people commute by bike, and the word for cosy here is hygge.", "A bridge and tunnel carry trains and cars from here to another country in about half an hour.", "A small bronze mermaid sits on a rock in the harbour, inspired by a local author's fairy tale.", "It's the capital of Denmark, home of the Tivoli amusement park."]],
+["Oslo", "Norway", 59.9139, 10.7522, ["Electric cars fill the streets, and people say there's no bad weather, only bad clothes.", "The city sits at the end of a long fjord, with forest and ski trails reachable by subway.", "One of the Nobel Prizes, the one for Peace, is handed out here rather than in Stockholm.", "It's the capital of Norway."]],
+["Helsinki", "Finland", 60.1699, 24.9384, ["There are more than three million saunas in this country of about five and a half million people.", "It's on the Baltic Sea, and ferries run from here to Tallinn in about two hours.", "One church here is carved into solid rock, with a copper roof and bare stone walls.", "It's the capital of Finland."]],
+["Warsaw", "Poland", 52.2297, 21.0122, ["Dumplings called pierogi are a favourite, filled with potato, cheese or cabbage.", "Its old town looks centuries old but was rebuilt brick by brick after World War II destroyed it.", "The composer Chopin grew up here, and his heart is kept inside a pillar in one of its churches.", "It's the capital of Poland."]],
+["Dubrovnik", "Croatia", 42.6507, 18.0944, ["Orange tiled roofs crowd together above a bright blue sea.", "You can walk all the way around the old town on top of its thick stone walls.", "Fans of Game of Thrones know it as King's Landing.", "It's on the Adriatic coast at the southern end of Croatia."]],
+["Santorini", "Greece", 36.4618, 25.3753, ["Houses are painted white, church domes are blue, and visitors gather every evening to watch the sunset.", "The island is the rim of a volcano that blew apart about 3,600 years ago.", "That eruption may have helped inspire the legend of Atlantis.", "It's a Greek island in the Aegean Sea."]],
+["Brussels", "Belgium", 50.8467, 4.3525, ["Street stands sell waffles and fries, and shops are full of fine chocolate.", "Signs are in both French and Dutch, and the headquarters of NATO is here.", "A giant model of an iron crystal from a 1958 fair is a landmark, and so is a tiny statue of a boy peeing.", "It's the capital of Belgium."]],
+["Zermatt", "Switzerland", 46.0207, 7.7491, ["Ordinary cars are banned in this village, so people get around by electric taxi or on foot.", "It's a ski resort where you can ski all year round on a glacier.", "It sits below a mountain so pointed that a famous chocolate bar used it as a logo.", "It's the Swiss village at the foot of the Matterhorn."]],
+["Victoria Falls", "Zambia and Zimbabwe", -17.9243, 25.8572, ["The local name means \"the smoke that thunders\", and you can see the spray from many kilometres away.", "It lies on the Zambezi River, on the border between two countries.", "In the dry season, swimmers float in a natural pool right at the edge of a huge drop.", "It's one of the largest waterfalls in the world, named after a British queen."]],
+["Accra", "Ghana", 5.6037, -0.187, ["People argue over who makes the best jollof rice, and highlife music started in this country.", "It's a coastal capital almost exactly on the line of zero longitude.", "The country was once called the Gold Coast, and in 1957 it won independence from Britain.", "It's the capital of Ghana."]],
+["Dakar", "Senegal", 14.7167, -17.4677, ["Lunch is often fish and rice shared from one big bowl, and many people speak Wolof as well as French.", "It sits on a peninsula at the westernmost point of mainland Africa.", "A famous desert rally from Paris used to finish here, and Gorée Island lies just offshore.", "It's the capital of Senegal."]],
+["Colombo", "Sri Lanka", 6.9271, 79.8612, ["Tea from the hills inland is shipped around the world from here, and cricket is an obsession.", "It's on a teardrop-shaped island just off the southern tip of a much bigger country.", "The island was called Ceylon until 1972.", "It's the largest city in Sri Lanka."]],
+["Kuala Lumpur", "Malaysia", 3.139, 101.6869, ["Breakfast might be nasi lemak, coconut rice with spicy sauce, and it rains hard most afternoons.", "Its name means \"muddy confluence\", because two rivers meet here.", "Just outside, 272 rainbow-painted steps lead up to a temple inside a limestone cave.", "Its twin Petronas Towers were once the tallest buildings in the world."]],
+["Angkor Wat", "Cambodia", 13.4125, 103.867, ["Tuk-tuks bring visitors before dawn to watch the sun rise behind five stone towers.", "Jungle trees have swallowed some of the buildings here, with roots pouring over the walls.", "It's the largest religious monument in the world, and it appears on its country's flag.", "It's the great temple of the Khmer Empire, in Cambodia."]],
+["Hong Kong", "China", 22.3193, 114.1694, ["Lunch might be dim sum wheeled past on carts, and old double-decker trams rattle through the streets.", "It's one of the densest forests of skyscrapers on Earth, squeezed between steep hills and a harbour.", "A red-sailed boat and the Star Ferry cross its harbour, and it was a British colony until 1997.", "It's across the border from Shenzhen, in southern China."]],
+["Shanghai", "China", 31.2304, 121.4737, ["Soup dumplings are the local speciality, and more than 24 million people live here.", "A magnetic train floats to its airport at up to 430 km/h in its prime.", "Old European buildings on one side of the river face futuristic towers on the other, including one with giant pink balls.", "It's the largest city in China."]],
+["Lhasa", "China (Tibet)", 29.652, 91.1721, ["Visitors get headaches from the thin air, and tea is served salty, with yak butter.", "It's one of the highest cities in the world, at about 3,650 metres.", "A white and red palace with over 1,000 rooms towers over it, once the winter home of the Dalai Lama.", "It's the capital of Tibet."]],
+["Samarkand", "Uzbekistan", 39.6542, 66.9758, ["Bakers stamp patterns into round loaves of bread, and plov, a rice dish, is eaten at every celebration.", "Merchants carrying silk stopped here for centuries on the way between China and Europe.", "Three grand schools covered in blue tiles face a square called the Registan.", "It's an ancient Silk Road city in Uzbekistan."]],
+["Doha", "Qatar", 25.2854, 51.531, ["Falcons have their own hospital here, and summers are so hot that some streets are air-conditioned.", "It's on a small peninsula sticking out into the Persian Gulf.", "Messi lifted the World Cup trophy near here in 2022.", "It's the capital of Qatar."]],
+["Perth", "Australia", -31.9523, 115.8613, ["Small smiling marsupials called quokkas live on an island a short ferry ride away.", "It's one of the most isolated big cities in the world, and the sun sets over the ocean.", "The nearest large city in its own country is more than 2,000 km away across a desert.", "It's the capital of Western Australia."]],
+["Uluru", "Australia", -25.3444, 131.0369, ["Red sand stretches in every direction, and dingoes roam at night.", "It's close to the middle of a whole continent, hundreds of kilometres from any city.", "A single enormous rock glows orange and red at sunset, and is sacred to the Anangu people.", "It used to be called Ayers Rock, in the Australian outback."]],
+["Bora Bora", "French Polynesia", -16.5004, -151.7415, ["Hotel rooms stand on stilts over warm turquoise water, and some have glass floors.", "A ring of coral surrounds the steep green remains of an extinct volcano.", "People speak French and Tahitian here, in the middle of the South Pacific.", "It's a honeymoon island northwest of Tahiti."]],
+["Quito", "Ecuador", -0.1807, -78.4678, ["The weather can feel like all four seasons in one day, and guinea pig is a traditional dish.", "A monument just outside marks the line between the northern and southern halves of the world.", "It's a capital about 2,850 metres up in the Andes, stretched along the side of a volcano.", "It's the capital of Ecuador."]],
+["La Paz", "Bolivia", -16.4897, -68.1193, ["Women in bowler hats and wide skirts sell herbs in a market known for witchcraft.", "Instead of a subway, people commute in cable cars gliding over the rooftops.", "At around 3,650 metres, it's the highest seat of government in the world.", "It's the main government city of Bolivia."]],
+["Cartagena", "Colombia", 10.391, -75.4794, ["Women in bright ruffled dresses carry bowls of fruit, and balconies drip with flowers.", "Thick stone walls were built around the old town to keep out pirates.", "It was one of Spain's main ports for shipping South American gold and silver across the Caribbean.", "It's on the Caribbean coast of Colombia."]],
+["Santiago", "Chile", -33.4489, -70.6693, ["On clear days a wall of snowy peaks fills the eastern horizon, and vineyards lie just outside town.", "Earthquakes are so common that the strongest ever recorded hit this country, in 1960.", "It's the capital of a country over 4,000 km long but only about 180 km wide on average.", "It's the capital of Chile."]],
+["Panama City", "Panama", 8.9824, -79.5199, ["Skyscrapers stand beside rainforest where sloths and toucans live.", "It's close to the narrowest strip of land between two oceans.", "About 14,000 ships a year pass by, climbing a staircase of locks on a canal opened in 1914.", "It shares its name with the country it's the capital of."]],
+["Washington, DC", "United States", 38.8895, -77.0353, ["No building here is allowed to be very tall, and its museums are mostly free.", "Cherry trees, a gift from Japan, bloom around a pool every spring.", "It isn't in any state, and a white stone obelisk stands at its centre.", "The president of the United States lives here."]],
+["Seattle", "United States", 47.6062, -122.3321, ["It drizzles for much of the year, and the world's biggest coffee chain started here.", "At the market, workers throw whole salmon to each other over the customers' heads.", "Amazon has its headquarters here, and a snowy volcano looms on the horizon.", "Its Space Needle was built for the 1962 World's Fair."]],
+["Miami", "United States", 25.7617, -80.1918, ["You'll hear as much Spanish as English, and a Cuban sandwich is the classic lunch.", "Pastel Art Deco hotels line a beach, and hurricanes are a worry every summer.", "Alligators live in a huge swamp, the Everglades, just west of the city.", "It's a big beach city at the southern end of Florida."]],
+["Mount Rushmore", "United States", 43.8791, -103.4591, ["Bison graze in the nearby parks, and ponderosa pines cover the hills.", "It's in the Black Hills, land sacred to the Lakota people.", "Workers used dynamite to carve 18-metre faces here between 1927 and 1941.", "Four US presidents look out from a cliff in South Dakota."]],
+["Grand Canyon", "United States", 36.0579, -112.1431, ["Mules carry visitors down steep switchback trails, and the temperature rises as you descend.", "A river took millions of years to carve this out, exposing rock nearly two billion years old.", "It's about 446 km long and more than 1.6 km deep.", "It's the most famous natural wonder in Arizona."]],
+["Niagara Falls", "Canada and United States", 43.0799, -79.0747, ["Visitors in plastic ponchos ride boats into clouds of spray.", "Water from four giant lakes pours over this spot on its way to a fifth.", "In 1901 a 63-year-old teacher became the first person to survive going over it in a barrel.", "It's a set of three waterfalls on the border between New York and Ontario."]],
+["Quebec City", "Canada", 46.8139, -71.208, ["Poutine, fries with cheese curds and gravy, is a must, and there's a hotel made of ice every winter.", "Nearly everyone speaks French here, but it isn't in Europe.", "It's the only city north of Mexico that still has its stone city walls.", "A castle-like hotel called Château Frontenac looks down on the St Lawrence River."]]
 ];
 // ---------- game ----------
 const $=id=>document.getElementById(id),app=$('app');
 const store={get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 const TIERS=[[100,'INFINITE','#ffffff'],[95,'ABYSSAL','#ffc857'],[88,'MYTHIC','#ff5e7a'],[78,'LEGENDARY','#ff9f43'],[66,'EPIC','#c58bff'],[50,'RARE','#4db8ff'],[30,'UNCOMMON','#7ee081'],[1,'COMMON','#c9d4d2'],[0,'MISS','#ff6b5e']];
 const tier=p=>TIERS.find(t=>p>=t[0]);
-const ROUNDS=5,MAX=1000,CLUE_COST=[1,.85,.7,.55];
+const ROUNDS=5,MAX=1000;
+// what a round is worth after n clues; in 3D you start with the view alone
+let use3d=false,party=null,others=[],partyTimer;
+const worth=n=>(use3d?[1,.9,.75,.6,.45]:[1,1,.85,.7,.55])[n];
+// rough ground height in metres, so the 3D camera doesn't start underground
+const GROUND={Athens:100,Moscow:150,Marrakesh:460,Nairobi:1795,'Addis Ababa':2355,Timbuktu:260,Antananarivo:1280,Jerusalem:770,Petra:900,Agra:170,Kathmandu:1310,Ulaanbaatar:1310,Queenstown:330,'Las Vegas':620,Chicago:180,Toronto:90,'Mexico City':2240,Cusco:3400,Edinburgh:80,Prague:200,Vienna:170,Budapest:110,Warsaw:110,Zermatt:1620,'Victoria Falls':900,Lhasa:3650,Samarkand:700,Uluru:600,Quito:2850,'La Paz':3640,Santiago:560,'Mount Rushmore':1600,'Grand Canyon':1900,'Niagara Falls':170,'Quebec City':70,Santorini:200,'Kuala Lumpur':60};
 const pick=a=>a[Math.random()*a.length|0];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const km=(a,b,c,d)=>{const r=Math.PI/180,x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;return 6371*2*Math.asin(Math.sqrt(x))};
 const fmtKm=d=>d<1?'right on it':d<10?d.toFixed(1)+' km':Math.round(d).toLocaleString()+' km';
 // points: 1000 m on the spot, about half at 1,400 km, then fading out; fewer clues used = more points
-const points=(d,clues)=>Math.round(MAX*Math.exp(-d/2000)*CLUE_COST[clues-1]);
+const points=(d,clues)=>Math.round(MAX*Math.exp(-d/2000)*worth(clues));
 
 let run=[],round=0,total=0,clues=1,guess=null,done=false,place=null;
 function pickPlaces(){let seen=store.get('geo-seen',[]).filter(n=>PLACES.some(p=>p[0]===n));
@@ -177,45 +229,79 @@ function pickPlaces(){let seen=store.get('geo-seen',[]).filter(n=>PLACES.some(p=
 
 const hud=()=>`<div class="hud"><div class="chip">ROUND<b>${Math.min(round+1,ROUNDS)}/${ROUNDS}</b></div><div class="chip">DEPTH<b>${total} m</b></div><div class="chip">BEST<b>${store.get('geo-best',0)} m</b></div></div>`;
 
+const leave3d=()=>{$('stage').hidden=true;document.body.classList.remove('play3d')};
 function home(){
+  party=null;others=[];clearTimeout(partyTimer);leave3d();place=null;
   app.innerHTML=`<h1>GEO <span>DIVE</span></h1>
-  ${buddy('happy',pick(["I've been swimming all over the world. Guess where I surfaced!","Read my clues, then drop a pin on the map.","The closer your pin, the deeper we dive!"]),7)}
-  <div class="panel"><p>${ROUNDS} places per run. Each starts with one clue; ask for more if you need them, but every extra clue makes the round worth less. Tap the map to drop your pin.</p>
-  <div class="row"><button id="go">START DIVE</button></div>
+  ${buddy('happy',pick(["I've been swimming all over the world. Guess where I surfaced!","Look around, then drop a pin on the map.","The closer your pin, the deeper we dive!"]),7)}
+  <div class="panel"><p>${window.GOOGLE_MAPS_KEY?`${ROUNDS} places per run. Look around in 3D and work out where you are. Stuck? Ask for clues, but every one makes the round worth less.`:`${ROUNDS} places per run. Each starts with one clue; ask for more if you need them, but every extra clue makes the round worth less. Tap the map to drop your pin.`}</p>
+  <div class="row"><button id="go">START DIVE</button><button id="lob" class="alt">PLAY WITH OTHERS</button></div>
   <small style="margin-top:10px">Best run: ${store.get('geo-best',0)} m · Runs: ${store.get('geo-runs',0)}</small></div>
   <footer>Map outline: Natural Earth, via world-atlas (ISC licence).</footer>`;
-  $('go').onclick=start;
+  $('go').onclick=start;$('lob').onclick=()=>Lobby.open();
 }
-function start(){run=pickPlaces();round=0;total=0;ask()}
+async function start(){
+  const g=$('go')||$('again');if(g){g.disabled=true;if(window.GOOGLE_MAPS_KEY)g.textContent='LOADING MAP…'}
+  use3d=await Geo3D.load();if(party||Lobby.active)return;
+  run=pickPlaces();round=0;total=0;ask()}
+
+// ---- lobbies: the shared code is in lobby.js ----
+async function partyPlay(o){
+  const until=Date.now()+o.left;
+  if(o.round===0||!party){total=0;run=Lobby.draw(PLACES.slice().sort((a,b)=>a[0]<b[0]?-1:1),o.seed,ROUNDS)}
+  party=o;round=o.round;clearTimeout(partyTimer);
+  app.innerHTML=`<div class="panel"><h2>Surfacing…</h2></div>`;
+  use3d=await Geo3D.load();
+  if(party!==o)return;                       // left, or the round moved on, while the map loaded
+  ask();partyTimer=setTimeout(()=>submit(true),Math.max(0,until-Date.now()));
+}
+function partyStop(players,you){
+  clearTimeout(partyTimer);if(!place)return;
+  others=players.map((p,i)=>({name:p.name,you:i===you,at:p.res&&p.res.at})).filter(p=>p.at&&!p.you);
+  if(!done)submit(true);else showAnswer();
+}
 
 function ask(){
-  place=run[round];clues=1;guess=null;done=false;
+  place=run[round];clues=use3d?0:1;guess=null;done=false;others=[];
+  layout();
+  if(use3d){Geo3D.visit(place[2],place[3],GROUND[place[0]]||20);show3d('look')}
+  scrollTo(0,0);
+}
+function show3d(w){$('maps3d').dataset.show=w;$('tabLook').classList.toggle('on',w==='look');$('tabGlobe').classList.toggle('on',w==='globe');
+  if(!done)$('hint3d').textContent=w==='look'?'Drag to look around. Scroll or pinch to zoom.':guess?'Tap again to move your pin':'Spin the globe, zoom in, and tap to drop your pin'}
+function layout(){
+  document.body.classList.toggle('play3d',use3d);$('stage').hidden=!use3d;
   app.innerHTML=`${hud()}
-  <div class="panel">${buddy('think','Where did I surface? Here\'s what I can see:',4)}
+  <div class="panel">${buddy('think',use3d?'Where did I surface? Take a look around!':'Where did I surface? Here\'s what I can see:',4)}
   <ul class="clues" id="clues"></ul>
   <div class="row"><button class="alt" id="more"></button></div></div>
-  <div id="mapwrap"><canvas id="map"></canvas><div class="hint" id="hint">Tap the map to drop your pin</div></div>
-  <div class="row"><button id="guess" disabled>GUESS</button></div>`;
+  ${use3d?'':`<div id="mapwrap"><canvas id="map"></canvas><div class="hint" id="hint">Tap the map to drop your pin</div></div>
+  <div class="row"><button id="guess" disabled>GUESS</button></div>`}`;
   showClues();
   $('more').onclick=()=>{if(clues<4){clues++;showClues(true)}};
-  $('guess').onclick=submit;
-  setupMap();
+  const g=guessBtn();g.hidden=false;g.disabled=!guess;g.textContent='GUESS';g.onclick=()=>submit();
+  if(!use3d)setupMap();
+}
+const guessBtn=()=>$(use3d?'guess3d':'guess');
+function showAnswer(){
+  if(use3d){show3d('globe');$('hint3d').textContent='';Geo3D.reveal(place,[...(guess?[{name:'You',at:guess,you:true}]:[]),...others])}
+  else{drawMap();$('mapwrap').classList.add('done');$('hint').textContent=''}
 }
 function showClues(added){
   $('clues').innerHTML=place[4].slice(0,clues).map((c,i)=>`<li data-n="${i+1}"${added&&i===clues-1?' class="new"':''}>${esc(c)}</li>`).join('');
   const more=$('more');
-  if(clues<4){more.textContent=`ANOTHER CLUE (worth ${Math.round(CLUE_COST[clues-1]*100)}% → ${Math.round(CLUE_COST[clues]*100)}%)`;more.disabled=false}
+  if(clues<4){more.textContent=`${clues?'ANOTHER':'GET A'} CLUE (worth ${Math.round(worth(clues)*100)}% → ${Math.round(worth(clues+1)*100)}%)`;more.disabled=false}
   else{more.textContent='NO MORE CLUES';more.disabled=true}
   if(added)setMood(app.querySelector('.buddy .octo'),clues===4?'nervous':'think',true);
 }
-function submit(){
-  if(!guess||done)return;done=true;
-  const d=km(guess[0],guess[1],place[2],place[3]),pts=points(d,clues),t=tier(Math.round(pts/MAX*100));
+function submit(late){
+  if(done||!place||(!guess&&late!==true))return;done=true;
+  const d=guess?km(guess[0],guess[1],place[2],place[3]):null,pts=guess?points(d,clues):0,t=tier(Math.round(pts/MAX*100));
   total+=pts;
   app.querySelector('.hud').outerHTML=hud();
   run[round].result={d,pts,clues};
-  drawMap();
-  $('mapwrap').classList.add('done');$('hint').textContent='';
+  if(party){clearTimeout(partyTimer);party.submit(pts,guess?(d<1?'right on it':fmtKm(d)+' away'):'',guess?guess.slice():undefined)}
+  showAnswer();
   const lines={INFINITE:["Bullseye! Were you following me?!"],ABYSSAL:["Incredibly close!","You must have a map in your head."],MYTHIC:["So close I can see you waving!"],
     LEGENDARY:["Ooh, right in the neighbourhood."],EPIC:["Nice! Same part of the world."],RARE:["Not bad! Right region, roughly."],
     UNCOMMON:["Hmm, a fair swim away."],COMMON:["That's a long swim..."],MISS:["Glub... other side of the world!"]};
@@ -224,12 +310,14 @@ function submit(){
   panel.style.setProperty('--c',t[2]);
   panel.innerHTML=`${buddy(mood,pick(lines[t[1]]),5)}
   <h2 style="margin:4px 0">${esc(place[0])}, ${esc(place[1])}</h2>
-  <small>${d<1?'Your pin was right on it':'Your pin was '+fmtKm(d)+' away'} · ${clues} clue${clues>1?'s':''} used</small>
+  <small>${d===null?'You ran out of time':d<1?'Your pin was right on it':'Your pin was '+fmtKm(d)+' away'} · ${clues} clue${clues===1?'':'s'} used</small>
   <div class="badge">${t[1]}</div><div class="big">+${pts} m</div>`;
-  const g=$('guess');g.disabled=false;g.textContent=round+1<ROUNDS?'NEXT PLACE':'SEE RESULTS';
+  const g=guessBtn();if(party){g.hidden=true;return}
+  g.disabled=false;g.textContent=round+1<ROUNDS?'NEXT PLACE':'SEE RESULTS';
   g.onclick=()=>{++round<ROUNDS?ask():results()};g.focus();
 }
 function results(){
+  leave3d();
   const old=store.get('geo-best',0),record=total>old;
   store.set('geo-best',Math.max(old,total));store.set('geo-runs',store.get('geo-runs',0)+1);
   const avg=total/ROUNDS;
@@ -286,9 +374,10 @@ function drawMap(){
   const cv=$('map');if(!cv)return;const g=cv.getContext('2d'),W=cv.width,H=cv.height;g.imageSmoothingEnabled=false;
   g.drawImage(landImg,0,0,W,H);
   const pin=(lat,lon,m,sz)=>{const [x,y]=toXY(lat,lon,W,H),img=octoImg(m);g.drawImage(img,Math.round(x-7*sz),Math.round(y-14*sz),14*sz,14*sz)};
+  if(done)for(const o of others){pin(o.at[0],o.at[1],'idle',1);const [x,y]=toXY(o.at[0],o.at[1],W,H);g.font='14px "Pixelify Sans",monospace';g.textAlign='center';g.lineWidth=3;g.strokeStyle='#06171c';g.strokeText(o.name,x,y+13);g.fillStyle='#eafff8';g.fillText(o.name,x,y+13)}
   if(guess)pin(guess[0],guess[1],done?'idle':'happy',2);
   if(done){
-    const [ax,ay]=toXY(place[2],place[3],W,H),[gx,gy]=toXY(guess[0],guess[1],W,H);
+    const [ax,ay]=toXY(place[2],place[3],W,H),[gx,gy]=guess?toXY(guess[0],guess[1],W,H):[ax,ay];
     g.fillStyle='#ffc857';const n=Math.max(1,Math.hypot(ax-gx,ay-gy)/6|0);for(let i=0;i<=n;i+=2)g.fillRect(Math.round(gx+(ax-gx)*i/n)-1,Math.round(gy+(ay-gy)*i/n)-1,3,3);
     // answer: a gold star made of pixels
     g.fillStyle='#ffc857';[[0,-3,1,7],[-3,0,7,1],[-2,-2,5,5]].forEach(([a,b,w,h])=>g.fillRect(Math.round(ax)+a*2,Math.round(ay)+b*2,w*2,h*2));
@@ -301,10 +390,15 @@ function octoImg(m){if(imgCache[m])return imgCache[m];const i=new Image();i.src=
 // ---------- menu ----------
 {const B=document.body,bg=$('burger'),set=o=>{B.classList.toggle('menu',o);bg.setAttribute('aria-expanded',o)};
 bg.onclick=()=>set(true);$('scrim').onclick=$('close').onclick=()=>set(false);
-addEventListener('keydown',e=>{if(e.key==='Escape'&&B.classList.contains('menu'))set(false);if(e.key==='Enter'&&!B.classList.contains('menu')&&$('guess')&&!$('guess').disabled&&document.activeElement.tagName!=='BUTTON')$('guess').click()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&B.classList.contains('menu'))set(false);if(e.key==='Enter'&&!Lobby.active&&!B.classList.contains('menu')&&$('guess')&&!$('guess').disabled&&document.activeElement.tagName!=='BUTTON')$('guess').click()});
 const mi=$('menuocto');mi.dataset.m='happy';mi.src=octoSrc('happy',0);
 const l=document.createElement('link');l.rel='icon';l.href=octoSrc('happy',0);document.head.appendChild(l)}
+$('tabLook').onclick=()=>show3d('look');$('tabGlobe').onclick=()=>show3d('globe');
+Geo3D.onPick=(lat,lng)=>{if(done||!place)return;guess=[lat,lng];$('guess3d').disabled=false;Geo3D.guess(lat,lng);show3d('globe')};
+// if Google's map stops working mid-round, carry on with the pixel map
+Geo3D.onFail=()=>{if(!use3d)return;use3d=false;if(place&&!done&&$('clues')){clues=Math.max(1,clues);layout()}else leave3d()};
 home();
+Lobby.setup({game:'geo',play:partyPlay,stop:partyStop,home});
 </script><script>
 // Open this page inside an about:blank tab (the address bar shows about:blank).
 (()=>{const b=document.getElementById('blank');if(!b)return;
