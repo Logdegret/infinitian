@@ -242,10 +242,17 @@ async function ask(env, items, extra = '', wait = 0) {
       console.log('judge via', p.id, r.status, `${tin} in / ${tout} out tokens, $${usd.toFixed(5)}`);
       if (usd > 0) await spend(env, usd);
       const text = (body.choices?.[0]?.message?.content || '').replace(/<think>[\s\S]*?<\/think>/g, '');
-      return JSON.parse(text.match(/\[[\s\S]*\]/)[0]);
+      return readList(text);
     } catch (e) { last = e }
   }
   throw last;
+}
+
+// the reply's JSON array; some models send a single object when there is a single item
+function readList(text) {
+  const i = text.search(/[\[{]/);
+  if (text[i] === '[') return JSON.parse(text.slice(i, text.lastIndexOf(']') + 1));
+  return [JSON.parse(text.slice(i, text.lastIndexOf('}') + 1))];
 }
 
 // weekly spending on paid AI services, kept in one Durable Object so every copy of the server sees the same total
