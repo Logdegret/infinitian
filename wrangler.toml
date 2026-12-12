@@ -45,3 +45,12 @@ class_name = "DailyBoard"
 [[migrations]]
 tag = "v3"
 new_sqlite_classes = ["DailyBoard"]
+
+# What the AI judge has spent this week on paid services (stops at WEEKLY_BUDGET dollars)
+[[durable_objects.bindings]]
+name = "BUDGET"
+class_name = "Budget"
+
+[[migrations]]
+tag = "v4"
+new_sqlite_classes = ["Budget"]
