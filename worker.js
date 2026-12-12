@@ -216,6 +216,7 @@ async function ask(env, items, extra = '', wait = 0) {
         headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json', 'x-title': 'Infinitian' },
         body: JSON.stringify({ model: env[p.id + '_MODEL'] || (p.id === 'OPENROUTER' && env.MODEL) || p.model, max_tokens: 4000, temperature: 0, messages }),
       });
+      console.log('judge via', p.id, r.status);
       if (!r.ok) {   // out of free requests: rest it for an hour; anything else (bad model name, outage): ten minutes
         resting.set(p.id, Date.now() + (r.status === 429 ? 3600e3 : 600e3));
         throw new Error(p.id + ' ' + r.status);
