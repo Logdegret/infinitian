@@ -71,10 +71,11 @@ body:has(#spree) #pstrip{display:none!important}
     const r = match(cat, text);
     if (r && !r.hint) { say(''); box.value = ''; return act.answer(r.name) }
     if (!r) {
-      say('Not on our list… asking the judge.'); pend = true;
+      say('Not on our list… asking the judge. Clock stopped!'); pend = true; if (act.wait) act.wait();
       const j = await judge(cat, text); pend = false;
       if (!s || s.seed !== seed || !myTurn()) return;
       if (j) { say(''); box.value = ''; return act.answer(j.name) }
+      if (act.resume) act.resume();
     }
     say(r ? 'So close! Check your spelling.' : judgeBusy ? 'The judge is busy right now. Try another!' : 'The judge says no. Try another!');
     SFX.wrong(); box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake'); box.select();
@@ -148,7 +149,7 @@ body:has(#spree) #pstrip{display:none!important}
     const home = i => ({ x: W * (i + .5) / n - 7, y: sandTop - Math.ceil(42 / P) - 15 });
     // the player whose turn it is swims up to the middle; "stage" is where the hook is headed
     const stage = { x: w < 700 ? 12 / P + 2 : W / 2 - 190 / P, y: surf + (home(0).y - surf) * .5 };
-    const playing = s.phase === 'play', left = Math.max(0, s.end - Date.now()), drop = playing ? Math.min(1, Math.max(0, 1 - left / TURN)) : 0;
+    const playing = s.phase === 'play', left = s.held ? s.held : Math.max(0, s.end - Date.now()), drop = playing ? Math.min(1, Math.max(0, 1 - left / TURN)) : 0;
     const dt = Math.min(60, now - (frame.p || now)); frame.p = now;
     const ease = still ? 1 : 1 - Math.exp(-dt / 170);
     let held = null;

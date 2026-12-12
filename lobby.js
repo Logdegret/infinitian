@@ -165,7 +165,7 @@ body.inparty #pstrip{display:flex}body.inparty #app{padding-top:58px}
     }
     if (s.game === 'spree') {   // plays out entirely in the fishing scene, ending included
       mode(''); box.innerHTML = ''; shown = key;
-      cfg.turn({ ...s, end: ends }, { answer: name => send({ t: 'ans', name }), again: isHost ? () => send({ t: 'again' }) : null, leave });
+      cfg.turn({ ...s, end: ends }, { answer: name => send({ t: 'ans', name }), wait: () => send({ t: 'wait' }), resume: () => send({ t: 'go' }), again: isHost ? () => send({ t: 'again' }) : null, leave });
       return;
     }
     if (s.phase === 'play') {

@@ -257,7 +257,7 @@ function start(daily){
 // players kept mixing these two up
 const ask2=c=>c+({'A desert':' (very dry land)','A dessert':' (sweet food)'}[c]||'');
 function ask(){
-  const cat=prompts[round], end=Date.now()+(party?Math.min(party.left,SECS*1000):SECS*1000); live=true;
+  const cat=prompts[round];let end=Date.now()+(party?Math.min(party.left,SECS*1000):SECS*1000); live=true;
   meter();app.innerHTML=`${hud()}<div class="panel"><small>QUESTION ${round+1} OF ${ROUNDS}</small><h2>${ask2(cat)}</h2></div><div class="space qspace">${octo('think',6)}</div>
   <div class="panel"><div id="bar"><div id="fill"></div></div>
   <div class="row"><input id="a" aria-label="Your answer" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="type one answer"><button id="sub">DIVE</button></div>
@@ -267,7 +267,8 @@ function ask(){
   let pend=null;const mine=round;
   const submit=async()=>{audio();if(pend)return;const r=match(cat,box.value);
     if(r&&!r.hint)return finish(r);
-    if(!r){const text=box.value;msg.textContent='Not on our list… asking the judge.';box.readOnly=true;pend=judge(cat,text);const j=await pend;pend=null;box.readOnly=false;
+    if(!r){const text=box.value;msg.textContent='Not on our list… asking the judge. Clock stopped!';box.readOnly=true;const t0=Date.now();pend=judge(cat,text);const j=await pend;pend=null;box.readOnly=false;
+      if(!party)end+=Date.now()-t0;   // the clock doesn't run while the judge decides
       if(!live||round!==mine)return;
       if(j)return finish(j);
       if(Date.now()>=end)return finish(null)}
@@ -277,7 +278,7 @@ function ask(){
   $('sub').onclick=submit;box.onkeydown=e=>{if(e.key==='Enter'&&!e.repeat){e.preventDefault();submit()}};
   $('skip').onclick=()=>finish(null);
   let beep=6;
-  timer=setInterval(()=>{const left=Math.max(0,end-Date.now()),fill=$('fill');fill.style.width=left/SECS/10+'%';fill.classList.toggle('low',left<7000);if(left<7000&&!low){low=true;calm()}$('t').textContent=Math.ceil(left/1000)+'s left';
+  timer=setInterval(()=>{if(pend&&!party)return;const left=Math.max(0,end-Date.now()),fill=$('fill');fill.style.width=left/SECS/10+'%';fill.classList.toggle('low',left<7000);if(left<7000&&!low){low=true;calm()}$('t').textContent=Math.ceil(left/1000)+'s left';
     const s=Math.ceil(left/1000);if(s>0&&s<beep){beep=s;SFX.tick()}
     if(!left&&!pend){const r=match(cat,box.value);if(!r)report(cat,box.value);finish(r&&!r.hint?r:null)}},100);
 }
